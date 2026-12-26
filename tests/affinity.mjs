@@ -258,23 +258,14 @@ const examples = [
   ["free-talk", "I really appreciate your help with the slides."],
 ];
 import { score } from "../test-results/lib/affinity.js";
-import { characters } from "../test-results/lib/characters.js";
-async function evaluate(scenarioId, userText, options, natural, corrected) {
-  const character = characters[scenarioId];
-  const learning = {
-    corrected_en:
-      character.corrections[character.samples.indexOf(userText)] ?? userText,
-    is_natural: natural ?? false,
-  };
+import { correct } from "../test-results/lib/demo-coach.js";
+async function evaluate(scenarioId, userText, options) {
+  const learning = correct(userText, {
+    spoken: options.inputSource === "voice",
+  });
   const r = {
     ...learning,
-    ...score({
-      scenarioId,
-      userText,
-      ...options,
-      ...learning,
-      grammarChanged: !!corrected,
-    }),
+    ...score({ scenarioId, userText, ...options, ...learning }),
   };
   check(r);
   return r;
@@ -284,7 +275,7 @@ for (const [
   [id, text, opts, natural, emotion, mood, delta, corrected],
 ] of cases.entries()) {
   test("10.2 #" + (i + 1), async () => {
-    const r = await evaluate(id, text, opts, natural, corrected);
+    const r = await evaluate(id, text, opts);
     if (natural !== null) assert.equal(r.is_natural, natural);
     assert.deepEqual(
       [r.emotion_score, r.mood, r.affinity_delta],
@@ -295,7 +286,7 @@ for (const [
 }
 for (const [id, text] of examples)
   test(id + " " + text, async () => {
-    const r = await evaluate(id, text, {}, true);
+    const r = await evaluate(id, text, {});
     assert.equal(r.mood, "wink");
     assert.ok([7, 8].includes(r.affinity_delta));
   });

@@ -66,6 +66,8 @@ export async function POST(req: Request) {
     scenario.id,
     input,
     history.filter((m) => m.role === "user").length,
+    body.inputSource === "voice",
+    history.filter((m) => m.role === "assistant").map((m) => m.text),
   );
   if (key)
     try {

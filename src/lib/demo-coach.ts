@@ -1,5 +1,21 @@
-import { scenarios } from "./scenarios";
+import { characters, followUps, type ResponsePair } from "./characters";
+import { normalize, flirt } from "./affinity";
 import type { Expression, Learning, ScenarioId } from "./types";
+const lineKey = (text:string) => normalize(text).replace(/\b([ap]) m\b/g, "$1m");
+const naturalLines = new Map(
+  [
+    "I'm still waiting for feedback from the design team.",
+    "I'll send the revised timeline by Friday.",
+    "Could we move the deadline to Monday?",
+    "I specialize in building tools for remote teams.",
+    "It's been a busy but rewarding week.",
+    ...Object.values(characters).flatMap((c) => [
+      c.samples[2],
+      ...c.corrections,
+      ...c.winkExamples,
+    ]),
+  ].map((line) => [lineKey(line), line]),
+);
 
 const past: Record<string, string> = {
   go: "went",
@@ -112,6 +128,26 @@ const irregular: Record<string, string> = {
   sends: "sent",
 };
 const rules: [RegExp, string, string][] = [
+  [
+    /,\s*please check\.?$/i,
+    ". Please check it.",
+    "check 后面要带上对象，说 Please check it；两句话用句号断开。",
+  ],
+  [
+    /\b(\d+|two|three|four|five|six|seven|eight|nine|ten) years experience\b/gi,
+    "$1 years of experience",
+    "说「几年经验」要加 of。",
+  ],
+  [
+    /^how to say\b/i,
+    "How do you say",
+    "How to… 不能单独成问句，用 How do you say…?",
+  ],
+  [
+    /\bthe time is (tight|limited)\b/gi,
+    "time is $1",
+    "泛指时间紧，time 前不加 the。",
+  ],
   [
     /\b(discuss(?:ed|es|ing)?) about\b/gi,
     "$1",
@@ -304,7 +340,7 @@ function rewriteUpdate(text: string): Expression[] | undefined {
   ];
 }
 
-export function correct(input: string) {
+export function correct(input: string, { spoken = false } = {}) {
   const original = input.trim();
   const needsWritingNote =
     /^[a-z]|\bi\b/.test(original) || !/[.!?]$/.test(original);
@@ -316,6 +352,33 @@ export function correct(input: string) {
     .replace(/\s+/g, " ")
     .replaceAll("，", ", ")
     .replaceAll("。", ".");
+  const known = naturalLines.get(lineKey(text));
+  if (known && (spoken || !needsWritingNote)) text = known;
+  text = text.replace(/[^.!?]+/g, (part) => {
+    if (/\b(?:yesterday|last|ago)\b/i.test(part)) return part;
+    return part.replace(/\bI already finish\b/gi, () => {
+      notes.add(
+        "already 说「已经做完」，搭配现在完成时：I've already finished。",
+      );
+      return "I've already finished";
+    });
+  });
+  const gerunds: Record<string, string> = {
+    make: "making",
+    keep: "keeping",
+    be: "being",
+    cause: "causing",
+    miss: "missing",
+    delay: "delaying",
+    bother: "bothering",
+  };
+  text = text.replace(
+    /\b(sorry for) (make|keep|be|cause|miss|delay|bother)\b/gi,
+    (_, prefix: string, verb: string) => {
+      notes.add("介词 for 后面用动词的 -ing 形式。");
+      return prefix + " " + gerunds[verb.toLowerCase()];
+    },
+  );
   for (const [pattern, replacement, note] of rules) {
     const next = text.replace(pattern, replacement);
     if (next === text) continue;
@@ -401,10 +464,11 @@ export function correct(input: string) {
     text += /^(can|could|would|do|did|how|why|when|what|is|are)\b/i.test(text)
       ? "?"
       : ".";
-  if (needsWritingNote) notes.add("书写时注意句首和 I 大写，句末加上标点。");
+  if (!spoken && needsWritingNote)
+    notes.add("书写时注意句首和 I 大写，句末加上标点。");
   const natural =
     !notes.size &&
-    (scenarios.some(({ samples }) => samples[2] === text) ||
+    (!!known ||
       !!rewriteUpdate(text) ||
       naturalPatterns.some((pattern) => pattern.test(text)));
   if (!notes.size)
@@ -421,56 +485,6 @@ export function correct(input: string) {
   };
 }
 
-type ResponsePair = [string, string];
-const followUps: Record<ScenarioId, ResponsePair[]> = {
-  standup: [
-    [
-      "Thanks for the update! What's your top priority today?",
-      "谢谢同步！今天你最优先处理什么？",
-    ],
-    [
-      "Got it. Is there anything we can help unblock?",
-      "明白了。有什么需要我们帮忙推进的吗？",
-    ],
-  ],
-  "client-followup": [
-    [
-      "Thanks for keeping me posted. When can we expect the next update?",
-      "谢谢你及时同步。我们什么时候能收到下一次更新？",
-    ],
-    [
-      "That helps. How will this affect our launch date?",
-      "这很有帮助。对上线日期有什么影响？",
-    ],
-  ],
-  pushback: [
-    [
-      "Thanks for flagging that. What could we ship by Friday?",
-      "谢谢提醒。周五前我们可以交付哪些内容？",
-    ],
-    [
-      "Fair point. Which features would you move to the next release?",
-      "有道理。你会把哪些功能放到下个版本？",
-    ],
-  ],
-  interview: [
-    [
-      "Thanks for sharing. What was your biggest contribution to the team?",
-      "谢谢分享。你给团队带来的最大贡献是什么？",
-    ],
-    [
-      "Interesting! How did you measure the impact of your work?",
-      "很有意思！你如何衡量工作成果？",
-    ],
-  ],
-  "free-talk": [
-    [
-      "Good to catch up! What's been the highlight of your week?",
-      "很高兴聊聊！本周最让你开心的事是什么？",
-    ],
-    ["Tell me more! How did that go?", "再多说一点吧！进展如何？"],
-  ],
-};
 type Suggestion = [RegExp, string, string, string, string];
 const suggestions: Suggestion[] = [
   [
@@ -729,9 +743,18 @@ const nextLines: Record<ScenarioId, ResponsePair> = {
   ],
 };
 
-export function demoCoach(id: ScenarioId, input: string, round = 0): Learning {
-  const { corrected_en, grammar_notes, is_natural } = correct(input);
-  let [reply_en, reply_zh] = followUps[id][round % 2];
+export function demoCoach(
+  id: ScenarioId,
+  input: string,
+  round = 0,
+  spoken = false,
+  recent: string[] = [],
+): Learning {
+  const { corrected_en, grammar_notes, is_natural } = correct(input, {
+    spoken,
+  });
+  const choices = followUps[id];
+  let [reply_en, reply_zh] = choices[round % choices.length];
   if (id === "standup" && is_natural && /no blockers/i.test(input))
     [reply_en, reply_zh] = [
       "Great to hear you're unblocked. What milestone are you aiming for next?",
@@ -747,6 +770,19 @@ export function demoCoach(id: ScenarioId, input: string, round = 0): Learning {
       "Thanks for flagging that. Would it help if I followed up with Design?",
       "谢谢提醒。需要我跟设计团队跟进一下吗？",
     ];
+  const used = new Set(recent.slice(-4));
+  if (used.has(reply_en))
+    [reply_en, reply_zh] = choices.find(([en]) => !used.has(en)) ?? choices[0];
+  if (flirt.test(input.replaceAll("’", "'")))
+    return {
+      mode: "demo",
+      reply_en,
+      reply_zh,
+      corrected_en: nextLines[id][0],
+      is_natural: false,
+      grammar_notes: ["职场中请把对话带回具体工作，下面给出可用的替代表达。"],
+      better_expressions: alternatives(nextLines[id][0], id),
+    };
   return {
     mode: "demo",
     corrected_en,
