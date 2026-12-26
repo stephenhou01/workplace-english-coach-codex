@@ -212,3 +212,18 @@ export function score({
     ),
   };
 }
+
+export function safetyScore(): Omit<
+  Feedback,
+  keyof import("./types").Learning
+> {
+  return {
+    affinity_delta: 0,
+    affinity_reasons: [],
+    emotion_tags: [],
+    emotion_score: 0,
+    mood: "normal",
+    emotion_comment: "请优先照顾自己的安全",
+    character_reaction_en: "Your safety comes first.",
+  };
+}

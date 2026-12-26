@@ -1,7 +1,8 @@
 import { characters, followUps, type ResponsePair } from "./characters";
 import { normalize, flirt } from "./affinity";
 import type { Expression, Learning, ScenarioId } from "./types";
-const lineKey = (text:string) => normalize(text).replace(/\b([ap]) m\b/g, "$1m");
+const lineKey = (text: string) =>
+  normalize(text).replace(/\b([ap]) m\b/g, "$1m");
 const naturalLines = new Map(
   [
     "I'm still waiting for feedback from the design team.",

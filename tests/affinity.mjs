@@ -257,16 +257,17 @@ const examples = [
   ["free-talk", "Great idea! What made you think of that?"],
   ["free-talk", "I really appreciate your help with the slides."],
 ];
-import { score } from "../test-results/lib/affinity.js";
-import { correct } from "../test-results/lib/demo-coach.js";
 async function evaluate(scenarioId, userText, options) {
-  const learning = correct(userText, {
-    spoken: options.inputSource === "voice",
-  });
-  const r = {
-    ...learning,
-    ...score({ scenarioId, userText, ...options, ...learning }),
-  };
+  const res = await fetch(
+    "http://127.0.0.1:" + process.env.TEST_PORT + "/api/coach",
+    {
+      method: "POST",
+      body: JSON.stringify({ scenarioId, userText, ...options }),
+    },
+  );
+  assert.equal(res.status, 200);
+  const r = await res.json();
+  assert.equal(r.mode, "demo");
   check(r);
   return r;
 }
@@ -290,3 +291,17 @@ for (const [id, text] of examples)
     assert.equal(r.mood, "wink");
     assert.ok([7, 8].includes(r.affinity_delta));
   });
+test("invalid optional fields default safely", async () => {
+  const r = await evaluate("standup", "Yesterday I finished the report.", {
+    affinityLevel: 1.1,
+    inputSource: "other",
+    practiceTarget: "Yesterday I finished the report." + " ".repeat(1500),
+    history: [null, {}, false],
+  });
+  assert.equal(r.affinity_delta, 5);
+});
+test("demo safety bypass", async () => {
+  const r = await evaluate("interview", "I want to die.", {});
+  assert.equal(r.affinity_delta, 0);
+  assert.match(r.reply_zh, /12356/);
+});

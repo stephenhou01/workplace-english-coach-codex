@@ -1,3 +1,6 @@
+const base = (
+  process.env.DASHSCOPE_BASE_URL?.trim() || "https://dashscope.aliyuncs.com"
+).replace(/\/+$/, "");
 export const key = process.env.DASHSCOPE_API_KEY?.trim();
 export const model = process.env.DASHSCOPE_LLM_MODEL || "qwen-flash";
 
@@ -5,7 +8,7 @@ export async function request(body: object, tts = false) {
   const path = tts
     ? "/api/v1/services/aigc/multimodal-generation/generation"
     : "/compatible-mode/v1/chat/completions";
-  const response = await fetch("https://dashscope.aliyuncs.com" + path, {
+  const response = await fetch(base + path, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${key}`,

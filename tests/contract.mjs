@@ -1,5 +1,18 @@
 import assert from "node:assert/strict";
 export function check(r) {
+  assert.ok(["demo", "live"].includes(r.mode));
+  assert.equal(typeof r.is_natural, "boolean");
+  assert.ok(
+    r.reply_en && r.reply_zh && r.corrected_en && r.grammar_notes.length,
+  );
+  assert.ok([2, 3].includes(r.better_expressions.length));
+  for (const item of r.better_expressions)
+    assert.ok(
+      item.text &&
+        item.zh_hint &&
+        ["更专业", "更委婉", "更简洁"].includes(item.tone),
+    );
+  assert.ok(!("off_topic" in r));
   assert.ok(
     Number.isInteger(r.affinity_delta) &&
       r.affinity_delta >= 0 &&

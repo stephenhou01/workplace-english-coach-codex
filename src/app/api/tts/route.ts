@@ -1,3 +1,5 @@
+import { characters } from "@/lib/characters";
+const voices = new Set(Object.values(characters).map((c) => c.voice));
 import { request, key } from "../dashscope";
 export async function POST(req: Request) {
   if (key)
@@ -10,16 +12,19 @@ export async function POST(req: Request) {
               model: "qwen3-tts-flash",
               input: {
                 text,
-                voice: typeof voice === "string" ? voice : "Cherry",
+                voice:
+                  typeof voice === "string" && voices.has(voice)
+                    ? voice
+                    : "Cherry",
                 language_type: "English",
               },
             },
             true,
           )
         ).output?.audio;
-        if (audio?.url?.startsWith("https://"))
+        if (typeof audio?.url === "string" && audio.url.startsWith("https://"))
           return Response.json({ mode: "live", audioUrl: audio.url });
-        if (audio?.data)
+        if (typeof audio?.data === "string" && audio.data)
           return Response.json({
             mode: "live",
             audioBase64: audio.data,
