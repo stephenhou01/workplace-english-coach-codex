@@ -15,6 +15,7 @@ export default function ChatWindow({
   submit,
   mode,
   xp = 0,
+  capped,
   focus = false,
   back,
   menu,
@@ -27,6 +28,7 @@ export default function ChatWindow({
   submit: (t: Pending) => void;
   mode?: Mode;
   xp?: number;
+  capped: boolean;
   focus?: boolean;
   back?: () => void;
   menu?: React.ReactNode;
@@ -40,6 +42,19 @@ export default function ChatWindow({
   const [compact, shrink] = useState(false);
   const speech = useSpeech(mode, rate, c.voice, c.pitch);
   const last = turns.at(-1);
+  const before = useRef(level(xp));
+  const [celebrate, setCelebrate] = useState(false);
+  useEffect(() => {
+    const increased = level(xp) > before.current;
+    before.current = level(xp);
+    if (!increased || focus || !last?.appliedAffinity) {
+      setCelebrate(false);
+      return;
+    }
+    setCelebrate(true);
+    const timer = setTimeout(() => setCelebrate(false), 2500);
+    return () => clearTimeout(timer);
+  }, [level(xp), focus]);
   const previous = useRef(last);
   const attempt = useRef("");
   const [greeting] = useState(c.greetings[level(xp) - 1]);
@@ -118,7 +133,13 @@ export default function ChatWindow({
           {menu}
         </header>
         {!focus && !compact && !safe && (
-          <CharacterStage c={c} turn={reaction} xp={xp} />
+          <CharacterStage
+            capped={capped}
+            celebrate={celebrate}
+            c={c}
+            turn={reaction}
+            xp={xp}
+          />
         )}
         <MessageList
           c={c}

@@ -9,7 +9,13 @@ import type { Mode, ScenarioId, Progress } from "@/lib/types";
 import CharacterLobby from "@/components/CharacterLobby";
 import ConsentSheet from "@/components/ConsentSheet";
 import MoreMenu from "@/components/MoreMenu";
-import { readProgress, saveProgress } from "@/lib/progress";
+import BreakReminder from "@/components/BreakReminder";
+import {
+  readProgress,
+  saveProgress,
+  applyTurn,
+  localDate,
+} from "@/lib/progress";
 
 export default function Home() {
   const [active, select] = useState<ScenarioId>();
@@ -71,9 +77,11 @@ export default function Home() {
   function toggle() {
     if (p.adult) save({ ...p, focusMode: !p.focusMode });
   }
+  const reminder = <BreakReminder back={back} />;
   if (!active)
     return (
       <>
+        {reminder}
         <CharacterLobby
           progress={p}
           mode={mode}
@@ -154,18 +162,22 @@ export default function Home() {
       if (!res.ok || !feedback(data)) throw Error();
       if (controller.signal.aborted) return;
       update();
-      const completed = { ...t, error: false, feedback: data };
+
+      const { id: turnId, text, source, at } = t;
       const latest = current.current!;
+      const next = applyTurn(
+        p.focusMode ? { ...latest, focusMode: true } : latest,
+        id,
+        { id: turnId, text, source, at, appliedAffinity: 0, feedback: data },
+      );
+      const updated = next.characters[id]!;
+      const lv = level(updated.xp);
       save({
-        ...latest,
+        ...next,
+        focusMode: latest.focusMode,
         characters: {
-          ...latest.characters,
-          [id]: {
-            xp,
-            celebratedLevel: level(xp),
-            today: { date: new Date().toISOString().slice(0, 10), gained: 0 },
-            turns: [...turns, completed].slice(-20),
-          },
+          ...next.characters,
+          [id]: { ...updated, celebratedLevel: lv },
         },
       });
     } catch {
@@ -175,31 +187,35 @@ export default function Home() {
     }
   }
   return (
-    <ChatWindow
-      key={id + reset}
-      xp={xp}
-      focus={p.focusMode}
-      back={back}
-      rate={rate}
-      auto={auto}
-      menu={
-        <MoreMenu
-          focus={p.focusMode}
-          locked={!p.adult}
-          toggle={toggle}
-          rate={rate}
-          auto={auto}
-          setRate={setRate}
-          setAuto={setAuto}
-          restart={restart}
-          clear={clear}
-        />
-      }
-      c={c}
-      turns={turns}
-      pending={drafts[id]}
-      mode={mode}
-      submit={submit}
-    />
+    <>
+      {reminder}
+      <ChatWindow
+        capped={state?.today.date === localDate() && state.today.gained === 60}
+        key={id + reset}
+        xp={xp}
+        focus={p.focusMode}
+        back={back}
+        rate={rate}
+        auto={auto}
+        menu={
+          <MoreMenu
+            focus={p.focusMode}
+            locked={!p.adult}
+            toggle={toggle}
+            rate={rate}
+            auto={auto}
+            setRate={setRate}
+            setAuto={setAuto}
+            restart={restart}
+            clear={clear}
+          />
+        }
+        c={c}
+        turns={turns}
+        pending={drafts[id]}
+        mode={mode}
+        submit={submit}
+      />
+    </>
   );
 }

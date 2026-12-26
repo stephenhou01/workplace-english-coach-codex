@@ -689,3 +689,156 @@ dialog h2,
     display: none;
   }
 }
+.stage .portrait {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 17%);
+}
+.stage .frames {
+  height: auto;
+  aspect-ratio: 2/3;
+  bottom: auto;
+}
+[data-mood="normal"] .frames {
+  animation: breathe 4s ease-in-out infinite;
+}
+[data-mood="wink"] .frames {
+  transform: rotate(2deg) scale(1.04);
+}
+[data-mood="teasing"] .frames {
+  transform: rotate(-3deg) scale(1.06);
+}
+[data-mood="impressed"] .frames {
+  transform: scale(1.08);
+}
+.frames {
+  transition: transform 0.22s;
+  transform-origin: 50% 32%;
+}
+[data-shake="true"] {
+  animation: shake 0.4s;
+}
+.stage[data-level="3"],
+.stage[data-level="4"] {
+  background: linear-gradient(150deg, #f2d0b3, #a796b5);
+}
+[data-level="4"] .bond {
+  background: #fff3ce;
+  border-radius: 12px;
+  padding: 4px;
+}
+:is([data-level="4"], [data-mood="happy"], [data-mood="impressed"])
+  .frames:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 10% 5% at 39% 33%, #ef53674d, transparent),
+    radial-gradient(ellipse 10% 5% at 61% 33%, #ef53674d, transparent);
+  animation: blush 0.4s;
+}
+.float,
+.spark {
+  position: absolute;
+  top: 65%;
+  color: #ff6492;
+  opacity: 0;
+  animation: rise 1.3s ease-out;
+}
+.spark {
+  color: #ffdc6c;
+  left: 15%;
+  animation-duration: 2s;
+}
+.score {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.score i {
+  width: 6px;
+  height: 8px;
+  border-radius: 2px;
+  background: #eee;
+}
+.score [data-lit="true"] {
+  background: #dc7090;
+}
+.score b {
+  font-size: 11px;
+  color: var(--rose);
+  margin-left: auto;
+  animation: pop 0.55s;
+}
+.cap,
+.levelup {
+  position: absolute;
+  left: 4%;
+  background: white;
+  padding: 6px 10px;
+  bottom: 3%;
+  border-radius: 12px;
+  z-index: 2;
+}
+.levelup {
+  bottom: 28%;
+  background: #fff5e2;
+  color: #8b4217;
+  box-shadow: 0 8px 24px #34211a30;
+  font-weight: bold;
+  padding: 14px 24px;
+  animation: pop 0.35s;
+}
+@keyframes breathe {
+  50% {
+    transform: translateY(-3px) scale(1.008);
+  }
+}
+@keyframes shake {
+  25% {
+    transform: rotate(2deg);
+  }
+  75% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes blush {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  20%,
+  65% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-80px) scale(1.4);
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (min-width: 800px) {
+  .stage .portrait {
+    mask-image: linear-gradient(transparent, #000 12%);
+  }
+  .score {
+    margin-top: 10px;
+    gap: 4px;
+  }
+  .score,
+  .score b {
+    font-size: 14px;
+  }
+  .score i {
+    width: 10px;
+    height: 12px;
+  }
+}

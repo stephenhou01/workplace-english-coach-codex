@@ -419,3 +419,5 @@ export function portraitFrame(slug: string, pose: "normal" | "wink") {
     };
   return { left: 0, top: 0, width: 900, height: 1350 };
 }
+
+export const tapLimitLine = "Okay, enough poking. Say something in English!";
