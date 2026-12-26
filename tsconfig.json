@@ -7,6 +7,7 @@
       "esnext"
     ],
     "strict": true,
+    "types": ["node", "next", "next/image-types/global"],
     "noEmit": true,
     "skipLibCheck": true,
     "module": "esnext",
