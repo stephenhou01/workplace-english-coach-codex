@@ -291,7 +291,7 @@ form input {
 }
 .record,
 .primary,
-form button:last-child {
+footer form button:last-child {
   background: var(--green);
   color: white;
   font-weight: bold;
@@ -870,4 +870,49 @@ dialog h2,
   .levelup b {
     display: none;
   }
+}
+
+.playerForm {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+.playerForm input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+}
+.playerForm [role="alert"] {
+  color: #aa2546;
+}
+.playerForm fieldset {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.playerForm fieldset button {
+  flex-direction: column;
+  min-height: 88px;
+  font-size: 13px;
+  gap: 6px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+}
+.playerForm [aria-pressed="true"] {
+  color: var(--green);
+  background: #e6f5f0;
+  border-color: currentColor;
+  font-weight: bold;
+}
+.playerBadge {
+  gap: 6px;
+  font-size: 14px;
+}
+.playerBadge span:last-child {
+  max-width: 6em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

@@ -137,15 +137,28 @@ export interface Character {
   practice: string;
   taps: [Pair, Pair, Pair];
 }
-export interface Progress {
-  v: 3;
+export const avatars = {
+  "male-1": ["轻熟商务精英", "#28405a"],
+  "male-2": ["清爽阳光", "#126a75"],
+  "male-3": ["潮流街头", "#534369"],
+  "male-4": ["温柔儒雅", "#865531"],
+  "male-5": ["运动健康", "#256035"],
+} as const;
+export type AvatarId = keyof typeof avatars;
+export interface Player {
+  playerName: string;
+  avatarId: AvatarId;
+}
+export interface Progress extends Player {
+  v: 31;
   adult: boolean | null;
   focusMode: boolean;
-  last?: ScenarioId;
+  lastScenario?: ScenarioId;
+  lastCharacter?: CharacterId;
   practiceDays: string[];
   characters: Partial<
     Record<
-      ScenarioId,
+      CharacterId,
       {
         xp: number;
         today: { date: string; gained: number };

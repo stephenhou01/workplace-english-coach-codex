@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import { ArrowRight, Check, MessagesSquare, CalendarDays } from "lucide-react";
-import { defaultCharacters as characters } from "@/lib/characters";
+import { defaultCharacters, characters } from "@/lib/characters";
 import { level, stages } from "@/lib/affinity";
 import { localDate } from "@/lib/progress";
-import type { Character, Progress, ScenarioId, Mode } from "@/lib/types";
+import type { Character, Progress, CharacterId, Mode } from "@/lib/types";
+import { PlayerAvatar } from "./PlayerProfile";
 import Portrait, { Avatar } from "./Portrait";
-const roster = Object.values(characters);
+const roster = Object.values(defaultCharacters);
 function Profile({
   c,
   xp,
@@ -63,16 +64,20 @@ function Profile({
 }
 export default function CharacterLobby({
   progress: p,
+  edit,
   enter,
   mode,
   toggle,
 }: {
   progress: Progress;
-  enter: (id: ScenarioId) => void;
+  edit: () => void;
+  enter: (id: CharacterId) => void;
   mode?: Mode;
   toggle: () => void;
 }) {
-  const [selected, select] = useState(p.last ?? "standup");
+  const [selected, select] = useState(
+    defaultCharacters[p.lastScenario ?? "standup"].slug,
+  );
   const touch = useRef(0);
   const monday = new Date();
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
@@ -82,6 +87,16 @@ export default function CharacterLobby({
   return (
     <main className="lobby">
       <div className="headline">
+        {p.adult && !p.focusMode && (
+          <button
+            className="playerBadge"
+            aria-label="编辑我的档案"
+            onClick={edit}
+          >
+            <PlayerAvatar playerName={p.playerName} avatarId={p.avatarId} />
+            <span>{p.playerName}</span>
+          </button>
+        )}
         <h1>{p.focusMode ? "选择职场英语场景" : "今天想和谁练英语？"}</h1>
         <small>
           <CalendarDays size={15} />
@@ -91,7 +106,7 @@ export default function CharacterLobby({
       {p.focusMode ? (
         <div className="scenes">
           {roster.map((c) => (
-            <button key={c.slug} onClick={() => enter(c.scenarioId)}>
+            <button key={c.slug} onClick={() => enter(c.slug)}>
               <MessagesSquare />
               {c.scenarioName}
               <ArrowRight />
@@ -113,20 +128,20 @@ export default function CharacterLobby({
                       Math.sign(dx) +
                       roster.length) %
                       roster.length
-                  ].scenarioId,
+                  ].slug,
                 );
             }}
           >
             {roster.map((c) => (
               <div
                 key={c.slug}
-                className={selected === c.scenarioId ? "selected" : ""}
+                className={selected === c.slug ? "selected" : ""}
               >
                 <Profile
                   c={c}
-                  selected={selected === c.scenarioId}
-                  xp={p.characters[c.scenarioId]?.xp ?? 0}
-                  choose={() => enter(c.scenarioId)}
+                  selected={selected === c.slug}
+                  xp={p.characters[c.slug]?.xp ?? 0}
+                  choose={() => enter(c.slug)}
                 />
               </div>
             ))}
@@ -135,12 +150,12 @@ export default function CharacterLobby({
             {roster.map((c) => (
               <button
                 key={c.slug}
-                aria-pressed={selected === c.scenarioId}
-                onClick={() => select(c.scenarioId)}
+                aria-pressed={selected === c.slug}
+                onClick={() => select(c.slug)}
               >
                 <Avatar c={c} />
                 {c.name}
-                {selected === c.scenarioId && <Check size={15} />}
+                {selected === c.slug && <Check size={15} />}
               </button>
             ))}
           </div>

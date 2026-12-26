@@ -56,7 +56,7 @@ export function feedback(v: unknown): v is Feedback {
     record(v) &&
     (v.mode === "demo" || v.mode === "live") &&
     moods.some((m) => m === v.mood) &&
-    (v.highlight === undefined || typeof v.highlight === "boolean") &&
+    typeof v.highlight === "boolean" &&
     integer(v.affinity_delta, v.highlight ? 14 : 12) &&
     integer(v.emotion_score, 5) &&
     Array.isArray(v.affinity_reasons) &&

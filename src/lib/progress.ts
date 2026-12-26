@@ -1,7 +1,30 @@
-import { defaultCharacters as characters } from "./characters";
-import { feedback, filled, integer, record } from "./validation";
-import type { Progress, ScenarioId, Turn, Feedback } from "./types";
-const key = "wec.progress.v3";
+import { defaultCharacters, isCharacterId, characters } from "./characters";
+import { validName, feedback, filled, integer, record } from "./validation";
+import {
+  avatars,
+  type Player,
+  type Progress,
+  type ScenarioId,
+  type CharacterId,
+  type Turn,
+  type Feedback,
+} from "./types";
+export const progressKey = "wec.progress.v31";
+const legacyKey = "wec.progress.v3";
+export const defaultPlayer: Player = { playerName: "Alex", avatarId: "male-1" };
+function player(data: Record<string, unknown>): Player {
+  const avatarId = data.avatarId;
+  return {
+    playerName: validName(data.playerName) ?? defaultPlayer.playerName,
+    avatarId:
+      typeof avatarId === "string" && Object.hasOwn(avatars, avatarId)
+        ? (avatarId as Player["avatarId"])
+        : defaultPlayer.avatarId,
+  };
+}
+function scenario(id: unknown): id is ScenarioId {
+  return typeof id === "string" && Object.hasOwn(defaultCharacters, id);
+}
 export function localDate(now = new Date()) {
   return [
     now.getFullYear(),
@@ -25,14 +48,16 @@ function completed(t: unknown) {
     integer(t.appliedAffinity, t.feedback.affinity_delta)
   );
 }
-function valid(p: unknown): p is Progress {
+function validState(p: unknown): p is Progress {
   return (
     record(p) &&
-    p.v === 3 &&
+    p.v === 31 &&
     (p.adult === null || typeof p.adult === "boolean") &&
     typeof p.focusMode === "boolean" &&
-    (p.last === undefined ||
-      (filled(p.last) && Object.hasOwn(characters, p.last))) &&
+    (p.lastScenario === undefined || scenario(p.lastScenario)) &&
+    (p.lastCharacter === undefined ||
+      (isCharacterId(p.lastCharacter) &&
+        characters[p.lastCharacter].scenarioId === p.lastScenario)) &&
     Array.isArray(p.practiceDays) &&
     p.practiceDays.length <= 60 &&
     p.practiceDays.every(date) &&
@@ -53,21 +78,55 @@ function valid(p: unknown): p is Progress {
     )
   );
 }
+function migrate(data: unknown) {
+  if (!record(data) || data.v !== 3 || !record(data.characters)) return;
+  const mapped: Record<string, unknown> = {};
+  for (const [id, state] of Object.entries(data.characters)) {
+    if (!scenario(id)) return;
+    if (!record(state) || !Array.isArray(state.turns)) return;
+    const turns = state.turns.map((turn: unknown) => {
+      if (!record(turn) || !record(turn.feedback)) return turn;
+      return { ...turn, feedback: { ...turn.feedback, highlight: false } };
+    });
+    mapped[defaultCharacters[id].slug] = { ...state, turns };
+  }
+  const last = scenario(data.last) ? data.last : undefined;
+  return {
+    v: 31,
+    ...defaultPlayer,
+    adult: data.adult,
+    focusMode: data.focusMode,
+    practiceDays: data.practiceDays,
+    characters: mapped,
+    lastScenario: last,
+    lastCharacter: last && defaultCharacters[last].slug,
+  };
+}
 let memory: Progress | undefined;
 export function readProgress(): Progress {
   if (memory) return memory;
   let data: unknown;
   try {
-    data = JSON.parse(localStorage.getItem(key) ?? "null");
+    const raw = localStorage.getItem(progressKey);
+    data = JSON.parse(raw ?? localStorage.getItem(legacyKey) ?? "null");
+    const candidate = raw === null ? migrate(data) : data;
+    if (record(candidate)) {
+      const next = { ...candidate, ...player(candidate) };
+      if (validState(next)) {
+        next.focusMode ||= next.adult === false;
+        if (raw === null) saveProgress(next);
+        return next;
+      }
+    }
   } catch {
     /* Storage may be unavailable. */
   }
-  if (valid(data))
-    return { ...data, focusMode: data.adult === false || data.focusMode };
+  const minor = record(data) && data.adult === false;
   return {
-    v: 3,
-    adult: record(data) && data.adult === false ? false : null,
-    focusMode: record(data) && data.adult === false,
+    v: 31,
+    ...defaultPlayer,
+    adult: minor ? false : null,
+    focusMode: minor,
     practiceDays: [],
     characters: {},
   };
@@ -75,15 +134,21 @@ export function readProgress(): Progress {
 export function saveProgress(p: Progress) {
   const next = { ...p, focusMode: p.adult === false || p.focusMode };
   try {
-    localStorage.setItem(key, JSON.stringify(next));
+    localStorage.setItem(progressKey, JSON.stringify(next));
     memory = undefined;
   } catch {
     memory = next;
+    return;
+  }
+  try {
+    localStorage.removeItem(legacyKey);
+  } catch {
+    /* The new key takes precedence. */
   }
 }
 export function applyTurn(
   p: Progress,
-  id: ScenarioId,
+  id: CharacterId,
   turn: Turn & { feedback: Feedback },
   day = localDate(),
 ): Progress {

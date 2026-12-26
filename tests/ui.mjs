@@ -4,8 +4,8 @@ import { existsSync, mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 
 const baseURL = "http://127.0.0.1:" + process.env.TEST_PORT;
-const key = "wec.progress.v3";
-const id = "client-followup";
+const key = "wec.progress.v31";
+const id = "chloe";
 const corrected =
   "Yesterday I went to the client's office and discussed the delay. I'm very sorry.";
 let browser;
@@ -63,7 +63,9 @@ async function seed(p, xp = 0) {
     ({ key, id, xp }) => {
       const d = new Date();
       localStorage[key] = JSON.stringify({
-        v: 3,
+        v: 31,
+        playerName: "Alex",
+        avatarId: "male-1",
         adult: true,
         focusMode: false,
         practiceDays: [],
@@ -119,7 +121,7 @@ async function focused(p) {
   assert.equal(
     await p
       .locator(
-        ".profile,.portrait,.stage,.bond,.reaction,.frames,.rank,[data-mood],img[src*=characters]",
+        ".profile,.portrait,.stage,.bond,.reaction,.frames,.rank,[data-mood],img[src*=characters],img[src*=avatars],.playerForm",
       )
       .count(),
     0,
@@ -194,6 +196,8 @@ for (const [width, height] of [
       } else await p.locator(".profile").nth(1).click();
       await layout(p);
       await btn(p, "我已满 18 岁，开始").click();
+      await shot("profile");
+      await btn(p, "保存档案").click();
       await p.waitForURL("**/?with=chloe");
       await p.waitForSelector('[data-mood="normal"] image');
       await p.waitForSelector(".chips button");
@@ -328,7 +332,7 @@ test("delayed response applied to original partner only", async (t) => {
     { key, id },
   );
   await p.waitForTimeout(500);
-  assert.equal((await read(p)).characters["free-talk"], undefined);
+  assert.equal((await read(p)).characters.mia, undefined);
   assert.equal(await p.locator(".reaction").innerText(), before);
   assert.equal(
     await p.locator(".portrait").getAttribute("data-mood"),
@@ -343,7 +347,7 @@ test("minor lock on every screen including direct links, menu and data reset", a
   await focused(p);
   await p.locator(".chips button").first().click();
   await p.waitForSelector("article .reply");
-  assert.equal((await read(p)).characters.standup.xp, 0);
+  assert.equal((await read(p)).characters.vivian.xp, 0);
   await focused(p);
   await p.reload();
   await focused(p);
@@ -417,7 +421,7 @@ test("typed practice miss, compact viewport and subsequent moods", async (t) => 
   await p.locator("input").fill("I'll send the revised timeline by Friday.");
   await btn(p, "发送").click();
   await p.waitForSelector(".miss");
-  await p.waitForSelector("[data-mood=impressed]");
+  await p.waitForSelector("[data-mood=wink]");
   await p.waitForSelector("[data-mood=normal]");
   await btn(p, "再试一次").click();
   await btn(p, "取消").click();
@@ -448,4 +452,72 @@ test("adult menu focus keeps lessons, suppresses points and restores the current
   await p.reload();
   await p.waitForSelector("article .reply");
   assert.equal(await p.locator(".reply .bubble").first().innerText(), greeting);
+});
+
+test("profile validation and persistence across both standup partners", async (t) => {
+  const p = await pageFor(t);
+  await p.goto("/?with=harper");
+  await btn(p, "我已满 18 岁，开始").click();
+  const name = p.getByLabel("昵称");
+  await name.fill("http://x");
+  assert.ok(await btn(p, "保存档案").isDisabled());
+  await name.fill(" Stephen ");
+  await btn(p, "运动健康").click();
+  await btn(p, "保存档案").click();
+  await p.waitForSelector(".stage");
+  assert.match(await p.locator(".reply").innerText(), /Hi, Stephen/);
+  await p.locator(".chips button").first().click();
+  await p.waitForSelector("article .reply");
+  assert.match(await p.locator("article .reply").innerText(), /Stephen/);
+  await btn(p, "更多").click();
+  await btn(p, "编辑我的档案").click();
+  await name.fill("小李");
+  await btn(p, "清爽阳光").click();
+  await btn(p, "保存档案").click();
+  await p.reload();
+  await p.waitForSelector('.mine img[src="/avatars/male-2.webp"]');
+  assert.match(await p.locator("article .reply").innerText(), /Stephen/);
+  await p.goto("/?with=vivian");
+  await p.waitForSelector(".stage");
+  assert.match(await p.locator(".reply").innerText(), /on time, 小李/);
+  assert.equal(await p.locator("article").count(), 0);
+  const state = await read(p);
+  assert.equal(state.characters.harper.xp, 2);
+  assert.equal(state.characters.vivian, undefined);
+});
+
+test("legacy standup progress migrates once on page load", async (t) => {
+  const p = await pageFor(t);
+  await p.goto("/");
+  await p.waitForSelector(".profiles");
+  await p.evaluate(() =>
+    localStorage.setItem(
+      "wec.progress.v3",
+      JSON.stringify({
+        v: 3,
+        adult: true,
+        focusMode: false,
+        last: "standup",
+        practiceDays: [],
+        characters: {
+          standup: {
+            xp: 41,
+            today: { date: "2026-04-01", gained: 10 },
+            celebratedLevel: 2,
+            turns: [],
+          },
+        },
+      }),
+    ),
+  );
+  await p.reload();
+  await btn(p, "编辑我的档案").waitFor();
+  const state = await read(p);
+  assert.equal(state.characters.vivian.xp, 41);
+  assert.equal(state.characters.harper, undefined);
+  assert.deepEqual([state.playerName, state.avatarId], ["Alex", "male-1"]);
+  assert.equal(
+    await p.evaluate(() => localStorage.getItem("wec.progress.v3")),
+    null,
+  );
 });

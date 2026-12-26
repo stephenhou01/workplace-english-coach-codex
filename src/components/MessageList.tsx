@@ -1,12 +1,14 @@
+import { PlayerAvatar } from "./PlayerProfile";
 import { Avatar } from "./Portrait";
 import { useLayoutEffect, useRef, useState } from "react";
-import { CircleAlert, UserRound } from "lucide-react";
-import type { Character, Turn } from "@/lib/types";
+import { CircleAlert } from "lucide-react";
+import type { Character, Player, Turn } from "@/lib/types";
 import CorrectionCard from "./CorrectionCard";
 import { Speak } from "./speech";
 
 export default function MessageList({
   c,
+  player,
   turns,
   focus,
   retry,
@@ -15,6 +17,7 @@ export default function MessageList({
   greeting,
 }: {
   c: Character;
+  player: Player;
   turns: Turn[];
   focus: boolean;
   retry: (t: Turn) => void;
@@ -75,9 +78,14 @@ export default function MessageList({
                 </button>
               )}
               <div className="bubble">{t.text}</div>
-              <span className="avatar">
-                <UserRound />
-              </span>
+              {focus ? (
+                <img className="avatar" src="/coach.svg" alt="" />
+              ) : (
+                <PlayerAvatar
+                  playerName={player.playerName}
+                  avatarId={player.avatarId}
+                />
+              )}
             </div>
             {f && (
               <>

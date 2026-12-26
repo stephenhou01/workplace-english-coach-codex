@@ -204,18 +204,30 @@ export async function POST(req: Request) {
         offTopic,
       });
       const first = reply_en.split(/[.!?]/, 1)[0];
-      const words = first.slice(playerName.length);
+      // Remove the salutation before checking praise. A name can itself be "Perfect".
+      const addressed =
+        first.startsWith(playerName + ",") ||
+        first.startsWith(playerName + " ") ||
+        first.endsWith(", " + playerName);
+      const words = first.replace(playerName, "");
+      const prose =
+        reply_en.replace(playerName, "") +
+        " " +
+        reply_zh.replace(playerName, "");
       if (
         offTopic ||
         advance(reply_en) ||
-        !first.startsWith(playerName) ||
-        !/^[, ]/.test(words) ||
+        !addressed ||
         !/\b(thanks?|appreciate|good|great|well|nice|glad|helpful|clear|thoughtful|like|excellent|solid|fair|useful|strong|smart|impressive)\b/i.test(
           words,
         ) ||
         !/^[^?]+[.!]\s+.+\?$/.test(reply_en) ||
         reply_en.split(/\s+/).length > 36 ||
-        (!is_natural && praise.test(words + reply_zh))
+        (!is_natural &&
+          (praise.test(prose) ||
+            /\b(grammar|grammatically|error-free|mistake-free)\b|语法|没有错误/i.test(
+              prose,
+            )))
       ) {
         Object.assign(
           answer,

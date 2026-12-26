@@ -1,27 +1,31 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import ChatWindow, { type Pending } from "@/components/ChatWindow";
-import { defaultCharacters as characters } from "@/lib/characters";
+import { characters, greetingFor, isCharacterId } from "@/lib/characters";
 import { feedback } from "@/lib/validation";
 import { level } from "@/lib/affinity";
-import type { Mode, ScenarioId, Progress } from "@/lib/types";
+import type { Mode, CharacterId, Progress } from "@/lib/types";
 
+import PlayerProfile from "@/components/PlayerProfile";
 import CharacterLobby from "@/components/CharacterLobby";
 import ConsentSheet from "@/components/ConsentSheet";
 import MoreMenu from "@/components/MoreMenu";
 import BreakReminder from "@/components/BreakReminder";
 import {
   readProgress,
+  defaultPlayer,
+  progressKey,
   saveProgress,
   applyTurn,
   localDate,
 } from "@/lib/progress";
 
 export default function Home() {
-  const [active, select] = useState<ScenarioId>();
+  const [active, select] = useState<CharacterId>();
   const [progress, setProgress] = useState<Progress>();
   const current = useRef<Progress>(undefined);
-  const [consent, ask] = useState<ScenarioId>();
+  const [consent, ask] = useState<CharacterId>();
+  const [editing, edit] = useState(false);
   const [reset, bump] = useState(0);
   const [rate, setRate] = useState(1);
   const [auto, setAuto] = useState(false);
@@ -31,27 +35,31 @@ export default function Home() {
     setProgress(p);
     saveProgress(p);
   }
-  const [drafts, setDrafts] = useState<Partial<Record<ScenarioId, Pending>>>(
+  const [drafts, setDrafts] = useState<Partial<Record<CharacterId, Pending>>>(
     {},
   );
-  const requests = useRef(new Map<ScenarioId, AbortController>());
+  const requests = useRef(new Map<CharacterId, AbortController>());
   useEffect(() => {
     function sync() {
       const p = readProgress();
       current.current = p;
       setProgress(p);
       const slug = new URLSearchParams(location.search).get("with");
-      const id = Object.values(characters).find(
-        (c) => c.slug === slug || c.scenarioId === slug,
-      )?.scenarioId;
+      const id = isCharacterId(slug) ? slug : undefined;
+      edit(false);
       ask(p.adult === null ? id : undefined);
       select(p.adult === null ? undefined : id);
-      if (id && p.adult !== null && p.last !== id) save({ ...p, last: id });
+      if (id && p.adult !== null && p.lastCharacter !== id)
+        save({
+          ...p,
+          lastCharacter: id,
+          lastScenario: characters[id].scenarioId,
+        });
     }
     sync();
     window.addEventListener("popstate", sync);
     function onStorage(e: StorageEvent) {
-      if (e.key === "wec.progress.v3" && readProgress().adult === false) sync();
+      if (e.key === progressKey && readProgress().adult === false) sync();
     }
     window.addEventListener("storage", onStorage);
     fetch("/api/status")
@@ -66,16 +74,23 @@ export default function Home() {
   }, []);
   if (!progress) return null;
   const p = progress;
-  function enter(id: ScenarioId, adult = p.adult) {
+  function enter(id: CharacterId, adult = p.adult, profile = p) {
     if (adult === null) return ask(id);
     if (new URLSearchParams(location.search).has("with"))
       history.replaceState(null, "", "/");
     history.pushState({ fromLobby: true }, "", "/?with=" + characters[id].slug);
-    save({ ...p, adult, focusMode: !adult || p.focusMode, last: id });
+    save({
+      ...profile,
+      adult,
+      focusMode: !adult || p.focusMode,
+      lastCharacter: id,
+      lastScenario: characters[id].scenarioId,
+    });
     ask(undefined);
     select(id);
   }
   function back() {
+    edit(false);
     ask(undefined);
     select(undefined);
     if (history.state?.fromLobby) history.back();
@@ -85,20 +100,37 @@ export default function Home() {
     if (p.adult) save({ ...p, focusMode: !p.focusMode });
   }
   const reminder = <BreakReminder back={back} />;
+  const profile = editing && p.adult !== false && (
+    <PlayerProfile
+      player={p}
+      close={() => {
+        if (consent) back();
+        else edit(false);
+      }}
+      save={(value) => {
+        edit(false);
+        const next = { ...p, ...value };
+        if (consent) enter(consent, true, next);
+        else save(next);
+      }}
+    />
+  );
   if (!active)
     return (
       <>
         {reminder}
+        {profile}
         <CharacterLobby
+          edit={() => edit(true)}
           progress={p}
           mode={mode}
           enter={enter}
           toggle={toggle}
         />
-        {consent && (
+        {consent && !editing && (
           <ConsentSheet
             close={back}
-            accept={(adult) => enter(consent, adult)}
+            accept={(adult) => (adult ? edit(true) : enter(consent, false))}
           />
         )}
       </>
@@ -124,7 +156,8 @@ export default function Home() {
     requests.current.clear();
     setDrafts({});
     save({
-      v: 3,
+      v: 31,
+      ...defaultPlayer,
       adult: p.adult === false ? false : null,
       focusMode: p.adult === false,
       characters: {},
@@ -141,7 +174,10 @@ export default function Home() {
     update({ ...t, error: false });
     const affinityLevel = level(xp);
     const history = [
-      { role: "assistant", text: c.greetings[affinityLevel - 1][0] },
+      {
+        role: "assistant",
+        text: greetingFor(c, affinityLevel, p.playerName)[0],
+      },
       ...turns.flatMap((turn) =>
         turn.feedback
           ? [
@@ -156,7 +192,9 @@ export default function Home() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          scenarioId: id,
+          scenarioId: c.scenarioId,
+          characterId: id,
+          playerName: p.playerName,
           userText: t.text,
           history,
           inputSource: t.source,
@@ -196,7 +234,9 @@ export default function Home() {
   return (
     <>
       {reminder}
+      {profile}
       <ChatWindow
+        player={p}
         capped={state?.today.date === localDate() && state.today.gained === 60}
         key={id + reset}
         xp={xp}
@@ -206,6 +246,7 @@ export default function Home() {
         auto={auto}
         menu={
           <MoreMenu
+            edit={() => edit(true)}
             focus={p.focusMode}
             locked={!p.adult}
             toggle={toggle}

@@ -4,6 +4,7 @@ import { Sheet } from "./ConsentSheet";
 export default function MoreMenu({
   focus,
   locked,
+  edit,
   toggle,
   auto,
   setAuto,
@@ -14,6 +15,7 @@ export default function MoreMenu({
 }: {
   focus: boolean;
   locked: boolean;
+  edit: () => void;
   toggle: () => void;
   auto: boolean;
   setAuto: (v: boolean) => void;
@@ -64,6 +66,16 @@ export default function MoreMenu({
           <button aria-pressed={auto} onClick={() => setAuto(!auto)}>
             自动朗读 · {auto ? "开" : "关"}
           </button>
+          {!locked && !focus && (
+            <button
+              onClick={() => {
+                close();
+                edit();
+              }}
+            >
+              编辑我的档案
+            </button>
+          )}
           <button onClick={restart}>重新开始对话</button>
           <button
             onClick={() => {

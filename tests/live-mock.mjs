@@ -152,6 +152,8 @@ for (const reply_en of [
   "Alex, good effort. Keep going.",
   "Alex, perfect grammar! What's next?",
   "Alex, what now?",
+  "Alex, good effort. Perfect English! What's next?",
+  "Alex, your grammar is excellent. What's next?",
 ]) {
   test("reply-only fallback: " + reply_en, async () => {
     const r = await coach({ ...valid, reply_en });
@@ -177,4 +179,14 @@ test("live persona and nickname are selected independently of the scenario", asy
   const prompt = (await control()).last.messages[0].content;
   assert.match(prompt, /Harper.*empathy, clarity/);
   assert.match(prompt, /"Lee"/);
+});
+test("a nickname in the acknowledgment is not a grammar judgment", async () => {
+  const reply_en = "Thanks for the update, Perfect. What's next?";
+  const r = await coach(
+    { ...valid, reply_en, reply_zh: "谢谢同步，Perfect。下一步呢？" },
+    undefined,
+    { playerName: "Perfect" },
+  );
+  assert.equal(r.reply_en, reply_en);
+  assert.equal(r.affinity_delta, 3);
 });

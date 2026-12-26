@@ -1,3 +1,4 @@
+import { greetingFor } from "@/lib/characters";
 import { Avatar } from "./Portrait";
 import {
   useEffectEvent,
@@ -7,7 +8,7 @@ import {
   useRef,
 } from "react";
 import { ChevronLeft } from "lucide-react";
-import type { Character, Turn, Mode, InputSource } from "@/lib/types";
+import type { Character, Player, Turn, Mode, InputSource } from "@/lib/types";
 import { level } from "@/lib/affinity";
 import MessageList from "./MessageList";
 import BottomControlBar from "./BottomControlBar";
@@ -17,6 +18,7 @@ import { SpeechContext, useSpeech } from "./speech";
 export type Pending = Turn & { practiceTarget?: string };
 export default function ChatWindow({
   c,
+  player,
   turns,
   pending,
   submit,
@@ -30,6 +32,7 @@ export default function ChatWindow({
   auto = false,
 }: {
   c: Character;
+  player: Player;
   turns: Turn[];
   pending?: Pending;
   submit: (t: Pending) => void;
@@ -68,7 +71,9 @@ export default function ChatWindow({
   }, [lv, focus]);
   const previous = useRef(last);
   const attempt = useRef("");
-  const [greeting] = useState(c.greetings[level(xp) - 1]);
+  const [greeting] = useState(() =>
+    greetingFor(c, level(xp), player.playerName),
+  );
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -155,13 +160,14 @@ export default function ChatWindow({
           />
         )}
         <MessageList
+          player={player}
           c={c}
           turns={pending ? [...turns, pending] : turns}
           hidden={hidden}
           focus={focus}
           practice={practice}
           retry={send}
-          greeting={focus ? c.greetings[0] : greeting}
+          greeting={focus ? greetingFor(c, 1, player.playerName) : greeting}
         />
         {miss && !safe && (
           <div className="miss">
