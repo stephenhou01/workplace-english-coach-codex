@@ -20,7 +20,7 @@ export interface Expression {
   tone: "更委婉" | "更简洁" | "更专业";
   zh_hint: string;
 }
-export interface Feedback {
+export interface Learning {
   mode: Mode;
   reply_en: string;
   reply_zh: string;
@@ -30,7 +30,100 @@ export interface Feedback {
   better_expressions: Expression[];
 }
 export interface Turn {
+  id: string;
+  at: number;
+  source: InputSource;
+  appliedAffinity: number;
   text: string;
   feedback?: Feedback;
   error?: boolean;
+}
+export const moods = [
+  "normal",
+  "happy",
+  "wink",
+  "impressed",
+  "teasing",
+] as const;
+export type Mood = (typeof moods)[number];
+export const tags = [
+  "ownership",
+  "empathy",
+  "appreciation",
+  "clarity",
+  "initiative",
+  "boundary",
+  "curiosity",
+  "confidence",
+] as const;
+export type EmotionTag = (typeof tags)[number];
+export type InputSource = "voice" | "sample" | "text";
+export type Level = 1 | 2 | 3 | 4;
+export const reasonCodes = [
+  "speak",
+  "natural",
+  "emotion",
+  "voice",
+  "practice",
+  "cap",
+] as const;
+export interface AffinityReason {
+  code: (typeof reasonCodes)[number];
+  label: string;
+  points: number;
+}
+export interface Emotion {
+  emotion_tags: EmotionTag[];
+  emotion_comment: string;
+  character_reaction_en: string;
+}
+export interface Feedback extends Learning, Emotion {
+  affinity_delta: number;
+  affinity_reasons: AffinityReason[];
+  mood: Mood;
+  emotion_score: number;
+}
+type Pair = [string, string];
+export interface Character {
+  name: string;
+  slug: string;
+  scenarioId: ScenarioId;
+  scenarioName: string;
+  identity: string;
+  age: number;
+  tags: [string, string, string];
+  style: string;
+  favorites: [EmotionTag, EmotionTag];
+  tip: string;
+  avoid: string;
+  color: string;
+  colorName: string;
+  voice: string;
+  pitch: number;
+  hook: string;
+  samples: Scenario["samples"];
+  corrections: Pair;
+  winkExamples: Pair;
+  greetings: [Pair, Pair, Pair, Pair];
+  reactions: Record<Mood, string[]>;
+  practice: string;
+  taps: [Pair, Pair, Pair];
+}
+export interface Progress {
+  v: 3;
+  adult: boolean | null;
+  focusMode: boolean;
+  last?: ScenarioId;
+  practiceDays: string[];
+  characters: Partial<
+    Record<
+      ScenarioId,
+      {
+        xp: number;
+        today: { date: string; gained: number };
+        celebratedLevel: Level;
+        turns: Turn[];
+      }
+    >
+  >;
 }

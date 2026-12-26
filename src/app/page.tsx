@@ -37,8 +37,20 @@ export default function Home() {
     const controller = new AbortController();
     requests.current.set(id, controller);
     const previous = retry ? turns.slice(0, -1) : turns;
-    function update(turn: Turn) {
-      setSessions((all) => ({ ...all, [id]: [...previous, turn] }));
+    const meta =
+      retry && last
+        ? last
+        : {
+            id: crypto.randomUUID(),
+            at: Date.now(),
+            source: "text" as const,
+            appliedAffinity: 0,
+          };
+    function update(turn: Pick<Turn, "text" | "feedback" | "error">) {
+      setSessions((all) => ({
+        ...all,
+        [id]: [...previous, { ...meta, error: false, ...turn }],
+      }));
     }
     update({ text });
     const history: Message[] = [{ role: "assistant", text: scenario.opening }];

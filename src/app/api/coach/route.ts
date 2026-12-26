@@ -1,10 +1,10 @@
 import { correct, demoCoach } from "@/lib/demo-coach";
 import { scenarios } from "@/lib/scenarios";
-import type { Feedback, Message } from "@/lib/types";
+import type { Learning, Message } from "@/lib/types";
 import { completion, key, model } from "../dashscope";
 
 const filled = (v: unknown): v is string => typeof v === "string" && !!v.trim();
-function parse(raw: string): Feedback {
+function parse(raw: string): Learning {
   const obj = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
   const {
     reply_en,

@@ -1,5 +1,5 @@
 import { scenarios } from "./scenarios";
-import type { Expression, Feedback, ScenarioId } from "./types";
+import type { Expression, Learning, ScenarioId } from "./types";
 
 const past: Record<string, string> = {
   go: "went",
@@ -729,7 +729,7 @@ const nextLines: Record<ScenarioId, ResponsePair> = {
   ],
 };
 
-export function demoCoach(id: ScenarioId, input: string, round = 0): Feedback {
+export function demoCoach(id: ScenarioId, input: string, round = 0): Learning {
   const { corrected_en, grammar_notes, is_natural } = correct(input);
   let [reply_en, reply_zh] = followUps[id][round % 2];
   if (id === "standup" && is_natural && /no blockers/i.test(input))

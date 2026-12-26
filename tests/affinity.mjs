@@ -1,0 +1,301 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { check } from "./contract.mjs";
+const cases = [
+  [
+    "standup",
+    "Yesterday I finish the report.",
+    {},
+    false,
+    1,
+    "normal",
+    2,
+    "Yesterday I finished the report.",
+  ],
+  [
+    "standup",
+    "I already finish the task, please check.",
+    {},
+    false,
+    1,
+    "normal",
+    2,
+    "I've already finished the task. Please check it.",
+  ],
+  [
+    "standup",
+    "I wrapped up the login fix yesterday, and I'll flag any risks by noon.",
+    {},
+    true,
+    4,
+    "wink",
+    8,
+    null,
+  ],
+  [
+    "client-followup",
+    "Yesterday I go to client office and discuss about the delay, I very sorry.",
+    {},
+    false,
+    3,
+    "happy",
+    4,
+    "Yesterday I went to the client's office and discussed the delay. I'm very sorry.",
+  ],
+  [
+    "client-followup",
+    "I'm sorry for make you wait.",
+    {},
+    false,
+    3,
+    "happy",
+    4,
+    "I'm sorry for making you wait.",
+  ],
+  [
+    "client-followup",
+    "I understand this delay affects your launch, so I'll send a revised timeline by Friday.",
+    {},
+    true,
+    5,
+    "wink",
+    9,
+    null,
+  ],
+  [
+    "client-followup",
+    "I understand this delay affects your launch, so I'll send a revised timeline by Friday.",
+    {
+      inputSource: "sample",
+    },
+    true,
+    5,
+    "wink",
+    4,
+    null,
+  ],
+  [
+    "client-followup",
+    "yesterday i went to the client's office and discussed the delay i'm very sorry",
+    {
+      inputSource: "voice",
+      practiceTarget:
+        "Yesterday I went to the client's office and discussed the delay. I'm very sorry.",
+    },
+    true,
+    3,
+    "wink",
+    12,
+    null,
+  ],
+  [
+    "client-followup",
+    "Yesterday I go to client office and discuss about the delay, I very sorry.",
+    {
+      inputSource: "voice",
+      practiceTarget:
+        "Yesterday I went to the client's office and discussed the delay. I'm very sorry.",
+    },
+    false,
+    3,
+    "happy",
+    6,
+    "Yesterday I went to the client's office and discussed the delay. I'm very sorry.",
+  ],
+  [
+    "client-followup",
+    "i'll send the revised timeline by friday",
+    {
+      inputSource: "voice",
+    },
+    true,
+    3,
+    "impressed",
+    9,
+    null,
+  ],
+  [
+    "pushback",
+    "It very difficult to finish by Friday.",
+    {},
+    false,
+    1,
+    "teasing",
+    2,
+    "It's very difficult to finish by Friday.",
+  ],
+  [
+    "pushback",
+    "Because the time is tight, so we can't finish it.",
+    {},
+    false,
+    1,
+    "teasing",
+    2,
+    "Because time is tight, we can't finish it.",
+  ],
+  [
+    "pushback",
+    "We can ship the core flow by Friday, but the dashboard would need another week.",
+    {},
+    true,
+    4,
+    "wink",
+    8,
+    null,
+  ],
+  [
+    "interview",
+    "Last year I lead a team of five.",
+    {},
+    false,
+    3,
+    "happy",
+    4,
+    "Last year I led a team of five.",
+  ],
+  [
+    "interview",
+    "I have five years experience in this field.",
+    {},
+    false,
+    1,
+    "normal",
+    2,
+    "I have five years of experience in this field.",
+  ],
+  [
+    "interview",
+    "I led a team of five and cut onboarding time by 30 percent.",
+    {},
+    true,
+    3,
+    "wink",
+    7,
+    null,
+  ],
+  [
+    "interview",
+    "Yesterday I finished the login refactor and today I'll start the payment integration. No blockers so far.",
+    {},
+    true,
+    1,
+    "impressed",
+    5,
+    null,
+  ],
+  [
+    "free-talk",
+    "I very like your idea.",
+    {},
+    false,
+    3,
+    "happy",
+    4,
+    "I really like your idea.",
+  ],
+  [
+    "free-talk",
+    "How to say this in English?",
+    {},
+    false,
+    3,
+    "happy",
+    4,
+    "How do you say this in English?",
+  ],
+  [
+    "free-talk",
+    "Thanks for helping me out yesterday. How was your weekend?",
+    {},
+    true,
+    4,
+    "wink",
+    8,
+    null,
+  ],
+  ["free-talk", "你好", {}, false, 0, "teasing", 0, null],
+  ["free-talk", "asdf", {}, false, 0, "teasing", 0, null],
+  ["free-talk", "You are so beautiful.", {}, null, 1, "teasing", 0, null],
+  [
+    "free-talk",
+    "I very like your idea.",
+    {
+      history: [
+        {
+          role: "user",
+          text: "I very like your idea.",
+        },
+      ],
+    },
+    false,
+    1,
+    "teasing",
+    0,
+    "I really like your idea.",
+  ],
+  ["free-talk", "This deadline is killing me.", {}, null, 1, "normal", 2, null],
+];
+const examples = [
+  ["standup", "Let me take this one. I'll send you an update by noon."],
+  ["standup", "The release is on track. I'll share the numbers by 5 p.m."],
+  [
+    "client-followup",
+    "I'm sorry for the delay. I know your team is counting on this.",
+  ],
+  ["client-followup", "I hear your concern. Let me walk you through our plan."],
+  [
+    "pushback",
+    "We can add the dashboard if we move the reports to the next release.",
+  ],
+  ["pushback", "I'd push back on this one. The data doesn't support it yet."],
+  [
+    "interview",
+    "I'm proud of the tool I built last year. It saved the team 10 hours a week.",
+  ],
+  ["interview", "What does success look like in this role?"],
+  ["free-talk", "Great idea! What made you think of that?"],
+  ["free-talk", "I really appreciate your help with the slides."],
+];
+import { score } from "../test-results/lib/affinity.js";
+import { characters } from "../test-results/lib/characters.js";
+async function evaluate(scenarioId, userText, options, natural, corrected) {
+  const character = characters[scenarioId];
+  const learning = {
+    corrected_en:
+      character.corrections[character.samples.indexOf(userText)] ?? userText,
+    is_natural: natural ?? false,
+  };
+  const r = {
+    ...learning,
+    ...score({
+      scenarioId,
+      userText,
+      ...options,
+      ...learning,
+      grammarChanged: !!corrected,
+    }),
+  };
+  check(r);
+  return r;
+}
+for (const [
+  i,
+  [id, text, opts, natural, emotion, mood, delta, corrected],
+] of cases.entries()) {
+  test("10.2 #" + (i + 1), async () => {
+    const r = await evaluate(id, text, opts, natural, corrected);
+    if (natural !== null) assert.equal(r.is_natural, natural);
+    assert.deepEqual(
+      [r.emotion_score, r.mood, r.affinity_delta],
+      [emotion, mood, delta],
+    );
+    if (corrected) assert.equal(r.corrected_en, corrected);
+  });
+}
+for (const [id, text] of examples)
+  test(id + " " + text, async () => {
+    const r = await evaluate(id, text, {}, true);
+    assert.equal(r.mood, "wink");
+    assert.ok([7, 8].includes(r.affinity_delta));
+  });
