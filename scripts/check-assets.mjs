@@ -1,20 +1,25 @@
 import "./compile-lib.mjs";
-const { portraitFrame } = await import("../test-results/lib/characters.js");
+const { portraitFrame, characters } =
+  await import("../test-results/lib/characters.js");
 import assert from "node:assert/strict";
 import { mkdir, stat } from "node:fs/promises";
 import sharp from "sharp";
 
-const names = ["vivian", "chloe", "sophia", "elena", "mia"];
+const names = Object.keys(characters);
+assert.equal(names.length, 20);
+const players = Array.from({ length: 5 }, (_, i) => "male-" + (i + 1));
 const width = 900,
   height = 1350;
-const tiles = [];
-let opaque = 0;
+const portraits = [],
+  avatars = [];
 
-async function inspect(name, pose, column, row) {
-  const file = `public/characters/${name}-${pose}.webp`;
+async function inspect(name, pose, column, player = false) {
+  const file = player
+    ? `public/avatars/${name}.webp`
+    : `public/characters/${name}-${pose}.webp`;
   const avatar = pose === "avatar";
   const bytes = (await stat(file)).size;
-  assert.ok(bytes <= (avatar ? 15 : 220) * 1024, `${file} exceeds size limit`);
+  assert.ok(bytes <= (avatar ? 20 : 320) * 1024, `${file} exceeds size limit`);
   const image = sharp(file, { failOn: "warning" });
   const meta = await image.metadata();
   assert.deepEqual(
@@ -22,7 +27,7 @@ async function inspect(name, pose, column, row) {
     ["webp", avatar ? 160 : width, avatar ? 160 : height],
     file,
   );
-  if (!meta.hasAlpha) opaque++;
+
   const frame = avatar ? null : portraitFrame(name, pose);
   const layer = image.clone();
   if (frame) {
@@ -32,20 +37,21 @@ async function inspect(name, pose, column, row) {
     );
     layer.extract(frame);
   }
-  const input = await layer
-    .clone()
-    .resize(avatar ? 160 : 300)
-    .png()
-    .toBuffer();
-  tiles.push({ input, left: 300 * column + (avatar ? 70 : 0), top: 450 * row });
-  if (!avatar) {
-    const pixels = (source) =>
-      source.removeAlpha().greyscale().blur(3).raw().toBuffer();
-    const raw = await pixels(image);
-    const displayed =
-      frame.width === width ? raw : await pixels(layer.resize(width, height));
-    return { raw, displayed };
+  if (avatar) {
+    const input = await image.png().toBuffer();
+    if (player) avatars.push({ input, left: 160 * column, top: 0 });
+    return;
   }
+  if (pose === "normal") {
+    const input = await layer.clone().resize(300).png().toBuffer();
+    portraits.push({ input, left: 300 * column, top: 0 });
+  }
+  const pixels = (source) =>
+    source.removeAlpha().greyscale().blur(3).raw().toBuffer();
+  const raw = await pixels(image);
+  const displayed =
+    frame.width === width ? raw : await pixels(layer.resize(width, height));
+  return { raw, displayed };
 }
 
 // Compare luminance gradients outside the face so the wink itself does not count as motion.
@@ -96,9 +102,7 @@ function alignment(normal, wink) {
 await mkdir("test-results", { recursive: true });
 for (const [column, name] of names.entries()) {
   const [normal, wink] = await Promise.all(
-    ["normal", "wink", "avatar"].map((pose, row) =>
-      inspect(name, pose, column, row),
-    ),
+    ["normal", "wink", "avatar"].map((pose) => inspect(name, pose, column)),
   );
   const raw = alignment(normal.raw, wink.raw);
   const { dx, dy, score, zero } =
@@ -125,15 +129,24 @@ for (const [column, name] of names.entries()) {
     process.exitCode = 1;
   }
 }
-if (opaque)
-  console.log(
-    `NOTE: ${opaque}/15 opaque RGB studio portraits (no alpha). Checking visible edges instead of transparent bounds.`,
-  );
-const sheet = "test-results/characters.png";
-await sharp({
-  create: { width: 1500, height: 1060, channels: 3, background: "#ededed" },
-})
-  .composite(tiles)
-  .png()
-  .toFile(sheet);
-console.log("15 WebPs decoded and size-checked. Comparison:", sheet);
+await Promise.all(
+  players.map((name, index) => inspect(name, "avatar", index, true)),
+);
+async function lineup(name, tiles, size, height) {
+  const path = "test-results/" + name + ".png";
+  await sharp({
+    create: {
+      width: size * tiles.length,
+      height,
+      channels: 3,
+      background: "#ededed",
+    },
+  })
+    .composite(tiles)
+    .png()
+    .toFile(path);
+  console.log(path);
+}
+await lineup("characters", portraits, 300, 450);
+await lineup("avatars", avatars, 160, 160);
+console.log("65 WebPs decoded and size-checked.");

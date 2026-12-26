@@ -97,12 +97,12 @@ export const specialQuestions = {
 } satisfies Record<string, ResponsePair>;
 // Fixed registration in source pixels. Both layers use the same 2:3 field of view.
 export function portraitFrame(slug: string, pose: "normal" | "wink") {
-  if (slug === "vivian")
+  if (slug === "mia")
     return {
-      left: pose === "wink" ? 14 : 1,
-      top: pose === "wink" ? 13 : 10,
-      width: 884,
-      height: 1326,
+      left: pose === "wink" ? 0 : 18,
+      top: pose === "wink" ? 16 : 11,
+      width: 882,
+      height: 1323,
     };
   return { left: 0, top: 0, width: 900, height: 1350 };
 }
