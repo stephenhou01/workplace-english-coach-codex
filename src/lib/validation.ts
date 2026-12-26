@@ -71,3 +71,9 @@ export function feedback(v: unknown): v is Feedback {
       v.affinity_delta
   );
 }
+
+export function validName(value: unknown): string | undefined {
+  if (typeof value !== "string") return;
+  const name = value.trim();
+  return /^[\p{Script=Han}a-zA-Z0-9 ·'-]{1,16}$/u.test(name) ? name : undefined;
+}

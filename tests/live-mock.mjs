@@ -10,8 +10,8 @@ const control = async (value) =>
     })
   ).json();
 const valid = {
-  reply_en: "When can we review it?",
-  reply_zh: "什么时候可以审核？",
+  reply_en: "Alex, thanks for the update. When can we review it?",
+  reply_zh: "Alex，谢谢同步。什么时候可以审核？",
   corrected_en: "I completed the report yesterday.",
   is_natural: false,
   grammar_notes: ["昨天的动作使用过去式。"],
@@ -47,6 +47,7 @@ test("valid model prose and character prompt", async () => {
     history: Array(20).fill({ role: "assistant", text: "Hello!" }),
   });
   assert.equal(r.mode, "live");
+  assert.equal(r.reply_en, valid.reply_en);
   assert.equal(r.character_reaction_en, valid.character_reaction_en);
   assert.equal(r.emotion_comment, valid.emotion_comment);
   assert.equal(r.affinity_delta, 3);
@@ -145,4 +146,24 @@ test("TTS whitelist", async () => {
       !voice || voice === "other" ? "Cherry" : voice,
     );
   }
+});
+for (const reply_en of [
+  "Thanks for the update. What's next?",
+  "Alex, good effort. Keep going.",
+  "Alex, perfect grammar! What's next?",
+  "Alex, what now?",
+]) {
+  test("reply-only fallback: " + reply_en, async () => {
+    const r = await coach({ ...valid, reply_en });
+    assert.equal(r.mode, "live");
+    assert.equal(r.corrected_en, valid.corrected_en);
+    assert.notEqual(r.reply_en, reply_en);
+    assert.notEqual(r.reply_zh, valid.reply_zh);
+    assert.match(r.reply_en, /^Alex, .*\?$/);
+  });
+}
+test("advances cannot lose the original correction or earn points", async () => {
+  const r = await coach(valid, "You are so pretty and I very like you.");
+  assert.equal(r.corrected_en, "You are so pretty and I really like you.");
+  assert.equal(r.affinity_delta, 0);
 });

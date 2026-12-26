@@ -1,6 +1,18 @@
-import { characters, followUps, type ResponsePair } from "./characters";
-import { normalize, flirt } from "./affinity";
-import type { Expression, Learning, ScenarioId } from "./types";
+import {
+  characters,
+  acknowledgments,
+  specialQuestions,
+  followUps,
+  type ResponsePair,
+} from "./characters";
+import { normalize, flirt, score } from "./affinity";
+import type {
+  Expression,
+  Feedback,
+  ScenarioId,
+  InputSource,
+  Message,
+} from "./types";
 const lineKey = (text: string) =>
   normalize(text).replace(/\b([ap]) m\b/g, "$1m");
 const naturalLines = new Map(
@@ -744,53 +756,66 @@ const nextLines: Record<ScenarioId, ResponsePair> = {
   ],
 };
 
-export function demoCoach(
-  id: ScenarioId,
-  input: string,
-  round = 0,
-  spoken = false,
-  recent: string[] = [],
-): Learning {
-  const { corrected_en, grammar_notes, is_natural } = correct(input, {
-    spoken,
-  });
+interface Context {
+  scenarioId: ScenarioId;
+  userText: string;
+  history: Message[];
+  inputSource: InputSource;
+  practiceTarget?: string;
+  playerName?: string;
+}
+
+export function demoReply(
+  { scenarioId: id, userText, history, playerName = "Alex" }: Context,
+  highlight: boolean,
+  natural: boolean,
+  offTopic = false,
+) {
+  if (offTopic || flirt.test(userText.replaceAll("’", "'"))) {
+    const [reply_en, reply_zh] = specialQuestions.redirect;
+    return { reply_en, reply_zh };
+  }
   const choices = followUps[id];
-  let [reply_en, reply_zh] = choices[round % choices.length];
-  if (id === "standup" && is_natural && /no blockers/i.test(input))
-    [reply_en, reply_zh] = [
-      "Great to hear you're unblocked. What milestone are you aiming for next?",
-      "很高兴进展顺利！你接下来想达成什么阶段性目标？",
-    ];
-  else if (/delay/i.test(input))
-    [reply_en, reply_zh] = [
-      "Thanks for being upfront. What caused the delay, and when can we expect delivery?",
-      "谢谢你坦诚说明。延期的原因是什么？预计什么时候能交付？",
-    ];
-  else if (id === "standup" && /feedback/i.test(input))
-    [reply_en, reply_zh] = [
-      "Thanks for flagging that. Would it help if I followed up with Design?",
-      "谢谢提醒。需要我跟设计团队跟进一下吗？",
-    ];
-  const used = new Set(recent.slice(-4));
-  if (used.has(reply_en))
-    [reply_en, reply_zh] = choices.find(([en]) => !used.has(en)) ?? choices[0];
-  if (flirt.test(input.replaceAll("’", "'")))
-    return {
-      mode: "demo",
-      reply_en,
-      reply_zh,
-      corrected_en: nextLines[id][0],
-      is_natural: false,
-      grammar_notes: ["职场中请把对话带回具体工作，下面给出可用的替代表达。"],
-      better_expressions: alternatives(nextLines[id][0], id),
-    };
+  const round = history.filter((m) => m.role === "user").length;
+  const recent = history.filter((m) => m.role === "assistant").slice(-4);
+  const unused = ([question]: ResponsePair) =>
+    !recent.some((m) => m.text.endsWith(question));
+  const special =
+    id === "standup" && natural && /no blockers/i.test(userText)
+      ? specialQuestions.clear
+      : /delay/i.test(userText)
+        ? specialQuestions.delay
+        : id === "standup" && /feedback/i.test(userText)
+          ? specialQuestions.feedback
+          : undefined;
+  const start = round % choices.length;
+  const [question, zh] =
+    special && unused(special)
+      ? special
+      : ([...choices.slice(start), ...choices.slice(0, start)].find(unused) ??
+        choices[start]);
+  const [praise, translation] = acknowledgments[id][highlight ? 1 : 0];
+  return {
+    reply_en: `${playerName}, ${praise} ${question}`,
+    reply_zh: `${playerName}，${translation}${zh}`,
+  };
+}
+
+export function demoCoach(context: Context): Feedback {
+  const { scenarioId, userText, inputSource } = context;
+  const { grammarChanged, ...lesson } = correct(userText, {
+    spoken: inputSource === "voice",
+  });
+  const result = score({ ...context, ...lesson, grammarChanged });
+  const redirect = flirt.test(userText.replaceAll("’", "'"));
   return {
     mode: "demo",
-    corrected_en,
-    grammar_notes,
-    is_natural,
-    reply_en,
-    reply_zh,
-    better_expressions: alternatives(corrected_en, id),
+    ...lesson,
+    ...result,
+    ...demoReply(context, result.highlight, lesson.is_natural, redirect),
+    better_expressions: alternatives(
+      redirect ? nextLines[scenarioId][0] : lesson.corrected_en,
+      scenarioId,
+    ),
   };
 }

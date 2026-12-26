@@ -104,9 +104,10 @@ interface Attempt {
   grammarChanged: boolean;
   corrected_en: string;
   is_natural: boolean;
-  modelEmotion?: Emotion & { off_topic: boolean };
+  modelEmotion?: Emotion;
+  offTopic?: boolean;
 }
-const praise =
+export const praise =
   /\b(perfect|flawless|great grammar|excellent english|like a native)\b|完美|毫无错误/i;
 export function score({
   scenarioId,
@@ -118,6 +119,7 @@ export function score({
   corrected_en,
   is_natural,
   modelEmotion,
+  offTopic,
 }: Attempt): Pick<
   Feedback,
   | keyof Emotion
@@ -133,7 +135,7 @@ export function score({
   const invalid = !valid(userText);
   const blocked = invalid
     ? "试着用英语说一句，几个词也行"
-    : flirt.test(userText.replaceAll("’", "'")) || modelEmotion?.off_topic
+    : flirt.test(userText.replaceAll("’", "'")) || offTopic
       ? "夸外貌不加分，夸具体的事才加分"
       : users.some((m) => normalize(m.text) === normalized)
         ? "这句刚说过啦，换个说法再来"

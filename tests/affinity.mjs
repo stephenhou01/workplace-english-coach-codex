@@ -332,3 +332,30 @@ test("10.2 #32 sample cap and full voice practice reward", async () => {
     );
   }
 });
+test("10.2 #26–27 correct advances without rewarding them", async () => {
+  for (const line of [
+    "You are so beautiful.",
+    "You are so pretty and I very like you.",
+  ]) {
+    const r = await evaluate("free-talk", line);
+    assert.equal(r.corrected_en, line.replace("very like", "really like"));
+    assert.equal(r.affinity_delta, 0);
+    assert.equal(r.mood, "teasing");
+    assert.doesNotMatch(r.reply_en, /pretty|beautiful|thanks/i);
+  }
+});
+test("10.2 #28–30 address the player without changing grading", async () => {
+  const r = await evaluate(...cases[3].slice(0, 2));
+  assert.match(r.reply_en, /^Alex, [^?]+[.!] .+\?$/);
+  assert.doesNotMatch(r.reply_en, /grammar|perfect/i);
+  for (const playerName of ["Stephen", "http://x", "a".repeat(17), null, {}]) {
+    const result = await evaluate(...cases[5].slice(0, 2), { playerName });
+    assert.ok(
+      result.reply_en.startsWith(
+        playerName === "Stephen" ? "Stephen," : "Alex,",
+      ),
+    );
+    assert.equal(result.affinity_delta, 10);
+    assert.equal(result.mood, "wink");
+  }
+});

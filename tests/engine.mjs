@@ -40,17 +40,17 @@ for (const id of Object.keys(characters))
   test(id + " rolling five distinct questions", () => {
     const history = [];
     for (let i = 0; i < 15; i++) {
-      const r = demoCoach(
-        id,
-        i % 2 ? "The delay is short." : "Let's discuss it.",
-        Math.min(i, 6),
-        false,
-        history,
-      );
+      const r = demoCoach({
+        scenarioId: id,
+        inputSource: "text",
+        userText: i % 2 ? "The delay is short." : "Let's discuss it.",
+        history: history.map((text) => ({ role: "assistant", text })),
+      });
+      assert.match(r.reply_en, /^Alex, /);
       assert.ok(!history.slice(-4).includes(r.reply_en));
       assert.ok(
         r.reply_en.endsWith("?") &&
-          r.reply_en.split(" ").length <= 22 &&
+          r.reply_en.split(" ").length <= 36 &&
           r.reply_zh.endsWith("？"),
       );
       history.push(r.reply_en);

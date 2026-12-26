@@ -332,60 +332,39 @@ export const characters: Record<ScenarioId, Character> = {
 export type ResponsePair = [string, string];
 export const followUps: Record<ScenarioId, ResponsePair[]> = {
   standup: [
-    [
-      "Thanks for the update! What's your top priority today?",
-      "谢谢同步！今天你最优先处理什么？",
-    ],
-    [
-      "Got it. Is there anything we can help unblock?",
-      "明白了。有什么需要我们帮忙推进的吗？",
-    ],
-    ["Give me a date. When can we test it?", "给我个日期。什么时候能测试？"],
+    ["What's your top priority today?", "今天你最优先处理什么？"],
+    ["Is there anything we can help unblock?", "有什么需要我们帮忙推进的吗？"],
+    ["When can we test it?", "什么时候能测试？"],
     ["Who's taking the lead on this?", "谁来牵头？"],
-    ["Name one risk. How will you handle it?", "说一个风险。打算怎么处理？"],
+    ["How will you handle it?", "打算怎么处理？"],
   ],
   "client-followup": [
-    [
-      "Thanks for keeping me posted. When can we expect the next update?",
-      "谢谢你及时同步。我们什么时候能收到下一次更新？",
-    ],
-    [
-      "That helps. How will this affect our launch date?",
-      "这很有帮助。对上线日期有什么影响？",
-    ],
+    ["When can we expect the next update?", "我们什么时候能收到下一次更新？"],
+    ["How will this affect our launch date?", "对上线日期有什么影响？"],
     ["Could you confirm the delivery window?", "能确认一下交付时间吗？"],
     ["What can my team review today?", "今天我的团队能审核什么？"],
-    ["If the schedule slips, who will notify us?", "如果延期，谁会通知我们？"],
+    ["If the schedule slips, who will notify us?", "谁会通知我们？"],
   ],
   pushback: [
+    ["What could we ship by Friday?", "周五前我们可以交付哪些内容？"],
     [
-      "Thanks for flagging that. What could we ship by Friday?",
-      "谢谢提醒。周五前我们可以交付哪些内容？",
+      "Which features would you move to the next release?",
+      "你会把哪些功能放到下个版本？",
     ],
-    [
-      "Fair point. Which features would you move to the next release?",
-      "有道理。你会把哪些功能放到下个版本？",
-    ],
-    ["Time isn't elastic. What would you cut?", "时间可拉不长。你打算砍什么？"],
+    ["What would you cut?", "你打算砍什么？"],
     [
       "What's the smallest version worth launching?",
       "值得上线的最小版本是什么？",
     ],
-    ["Another week? What would that buy us?", "再给一周？能换来什么？"],
+    ["What would that buy us?", "能换来什么？"],
   ],
   interview: [
     [
-      "Thanks for sharing. What was your biggest contribution to the team?",
-      "谢谢分享。你给团队带来的最大贡献是什么？",
+      "What was your biggest contribution to the team?",
+      "你给团队带来的最大贡献是什么？",
     ],
-    [
-      "Interesting! How did you measure the impact of your work?",
-      "很有意思！你如何衡量工作成果？",
-    ],
-    [
-      "Take a moment. What did you learn from that experience?",
-      "慢慢想，那段经历教会了你什么？",
-    ],
+    ["How did you measure the impact of your work?", "你如何衡量工作成果？"],
+    ["What did you learn from that experience?", "那段经历教会了你什么？"],
     [
       "Could you walk me through one decision you made?",
       "可以讲讲你做过的一个决定吗？",
@@ -393,18 +372,15 @@ export const followUps: Record<ScenarioId, ResponsePair[]> = {
     ["What would you try differently next time?", "下次你会尝试哪些不同做法？"],
   ],
   "free-talk": [
-    [
-      "Good to catch up! What's been the highlight of your week?",
-      "很高兴聊聊！本周最让你开心的事是什么？",
-    ],
-    ["Tell me more! How did that go?", "再多说一点吧！进展如何？"],
+    ["What's been the highlight of your week?", "本周最让你开心的事是什么？"],
+    ["How did that go?", "进展如何？"],
 
-    ["Coffee break! What's your usual order?", "咖啡时间到！你平时喝什么？"],
+    ["What's your usual order?", "你平时喝什么？"],
     [
       "What's something fun you're looking forward to?",
       "最近有什么好玩的事值得期待？",
     ],
-    ["Oh, who else was there?", "哦，还有谁在场？"],
+    ["Oh, who else was there?", "还有谁在场？"],
   ],
 };
 
@@ -421,3 +397,45 @@ export function portraitFrame(slug: string, pose: "normal" | "wink") {
 }
 
 export const tapLimitLine = "Okay, enough poking. Say something in English!";
+
+export const acknowledgments: Record<ScenarioId, [ResponsePair, ResponsePair]> =
+  {
+    standup: [
+      ["thanks for the update.", "谢谢同步。"],
+      ["great summary, straight to the point!", "总结得真好，直奔重点！"],
+    ],
+    "client-followup": [
+      ["thanks for being upfront.", "谢谢你坦诚说明。"],
+      ["that was clear and thoughtful!", "你说得清楚又周到！"],
+    ],
+    pushback: [
+      ["good of you to speak up.", "肯说出来就好。"],
+      ["now that's a convincing point!", "这个说法真有说服力！"],
+    ],
+    interview: [
+      ["thanks for sharing that with me.", "谢谢你愿意分享。"],
+      ["you made that point stand out beautifully!", "你把重点讲得很出彩！"],
+    ],
+    "free-talk": [
+      ["glad you brought that up!", "很高兴你提到这个！"],
+      ["you really know how to get a conversation going!", "你可真会聊！"],
+    ],
+  };
+export const specialQuestions = {
+  clear: [
+    "What milestone are you aiming for next?",
+    "你接下来想达成什么阶段性目标？",
+  ],
+  delay: [
+    "What caused the delay, and when can we expect delivery?",
+    "延期的原因是什么？预计什么时候能交付？",
+  ],
+  feedback: [
+    "Would it help if I followed up with Design?",
+    "需要我跟设计团队跟进一下吗？",
+  ],
+  redirect: [
+    "Let's keep this about work. What are you working on?",
+    "我们聊工作吧。你最近在忙什么？",
+  ],
+} satisfies Record<string, ResponsePair>;
