@@ -1,29 +1,27 @@
 import { useState, useRef, useEffect, useContext } from "react";
-import {
-  ChevronDown,
-  Mic,
-  Square,
-  Keyboard,
-  Send,
-  Lightbulb,
-  ChevronRight,
-} from "lucide-react";
-import type { Mode } from "@/lib/types";
+import { Mic, Square, Keyboard, Send, Lightbulb } from "lucide-react";
+import type { Character, InputSource, Mode } from "@/lib/types";
 import { SpeechContext } from "./speech";
 import { record } from "./record";
 
 export default function BottomControlBar({
-  samples,
+  character,
+  target,
+  practice,
+  focus,
   busy,
   mode,
   hasTurns,
   send: onSend,
 }: {
   hasTurns: boolean;
-  samples: string[];
+  character: Character;
+  target: string;
+  practice: (s: string) => void;
+  focus: boolean;
   busy: boolean;
   mode?: Mode;
-  send: (text: string) => void;
+  send: (text: string, source: InputSource) => void;
 }) {
   const [expanded, expand] = useState(!hasTurns);
   const [typing, type] = useState(false);
@@ -36,7 +34,7 @@ export default function BottomControlBar({
   const [preview, show] = useState("");
   const speech = useContext(SpeechContext)!;
   const session = useRef<ReturnType<typeof record> | null>(null);
-  const strip = useRef<HTMLDivElement>(null);
+  const [ideas, suggest] = useState(false);
   const recording = phase === "recording";
   const locked = busy || phase !== "idle";
   useEffect(() => () => session.current?.close(), []);
@@ -46,9 +44,10 @@ export default function BottomControlBar({
     return () => clearInterval(timer);
   }, [recording]);
 
-  function send(text: string) {
+  function send(text: string, source: InputSource = "text") {
     expand(false);
-    onSend(text);
+    suggest(false);
+    onSend(text, source);
   }
 
   function microphone() {
@@ -66,7 +65,7 @@ export default function BottomControlBar({
       (text, message) => {
         setPhase("idle");
         show("");
-        if (text && text.length <= 1500) send(text);
+        if (text && text.length <= 1500) send(text, "voice");
         else
           warn(
             message ??
@@ -80,47 +79,36 @@ export default function BottomControlBar({
 
   return (
     <footer>
-      {phase === "idle" && (
-        <div className="samples">
-          <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
-            <Lightbulb size={16} />
-            示范短句{expanded && " · 点击直接试测纠错"}
-            <ChevronDown size={15} />
-          </button>
-          {expanded && (
-            <div className="row">
-              <div ref={strip} className="chips">
-                {samples.map((text) => (
-                  <button
-                    key={text}
-                    disabled={locked}
-                    onClick={() => {
-                      warn("");
-                      send(text);
-                    }}
-                  >
-                    {text}
-                  </button>
-                ))}
-              </div>
-              <button
-                aria-label="滚动示范短句"
-                onClick={() => {
-                  const el = strip.current!;
-                  el.scrollTo({
-                    left:
-                      el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
-                        ? 0
-                        : el.scrollLeft + el.clientWidth * 0.75,
-                    behavior: "smooth",
-                  });
-                }}
-              >
-                <ChevronRight size={18} />
-              </button>
+      {target ? (
+        <section className="target">
+          <p>{target}</p>
+          <button onClick={() => speech.play(target)}>听一遍</button>
+          <button onClick={() => practice("")}>取消</button>
+        </section>
+      ) : (
+        phase === "idle" &&
+        expanded && (
+          <>
+            {ideas && !focus && <small>攻略 · {character.tip}</small>}
+            <div className="chips">
+              {[
+                ...character.samples,
+                ...(ideas ? character.winkExamples : []),
+              ].map((text) => (
+                <button
+                  key={text}
+                  disabled={locked}
+                  onClick={() => {
+                    warn("");
+                    send(text, "sample");
+                  }}
+                >
+                  {text}
+                </button>
+              ))}
             </div>
-          )}
-        </div>
+          </>
+        )
       )}
       {(error || speech.error) && (
         <p role="status">{error || "朗读不可用，请检查设备的英文语音设置。"}</p>
@@ -158,12 +146,23 @@ export default function BottomControlBar({
       ) : (
         <div className="controls">
           <button
-            className="record"
+            aria-label="文字输入"
+            disabled={locked}
+            onClick={() => {
+              type(true);
+              warn("");
+              speech.stop();
+            }}
+          >
+            <Keyboard />
+          </button>
+          <button
+            className={recording ? "record live" : "record"}
             onClick={microphone}
             disabled={locked && !recording}
           >
             <span className={recording ? "mic live" : "mic"}>
-              {recording ? <Square fill="white" /> : <Mic size={31} />}
+              {recording ? <Square fill="white" /> : <Mic size={21} />}
             </span>
             {recording ? (
               <>
@@ -172,8 +171,7 @@ export default function BottomControlBar({
                     <i key={i} style={{ animationDelay: -i * 0.17 + "s" }} />
                   ))}
                 </span>
-                {new Date(seconds * 1000).toISOString().slice(14, 19)} ·
-                点击结束录音
+                {new Date(seconds * 1000).toISOString().slice(14, 19)} · 结束
               </>
             ) : phase === "starting" ? (
               "正在打开麦克风…"
@@ -182,7 +180,7 @@ export default function BottomControlBar({
             ) : busy ? (
               "等待教练回复…"
             ) : (
-              "点击开始录音"
+              "点击说英语"
             )}
           </button>
           {phase === "starting" && (
@@ -196,19 +194,19 @@ export default function BottomControlBar({
               取消
             </button>
           )}
-          {!locked && (
+          {phase !== "starting" && (
             <button
-              className="keyboard"
+              disabled={locked || !!target}
+              aria-label="灵感"
+              aria-expanded={ideas}
               onClick={() => {
-                type(true);
-                warn("");
-                speech.stop();
+                expand(!ideas);
+                suggest(!ideas);
               }}
             >
-              <Keyboard size={23} />
-              文字输入
+              <Lightbulb />
             </button>
-          )}
+          )}{" "}
         </div>
       )}
     </footer>

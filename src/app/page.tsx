@@ -1,181 +1,88 @@
 "use client";
-
-import { useEffect, useRef, useState } from "react";
-import { AudioLines, RotateCcw, Gauge, X } from "lucide-react";
-import { scenarios } from "@/lib/scenarios";
-import type { Feedback, Message, Mode, ScenarioId, Turn } from "@/lib/types";
-import ScenarioSwitcher from "@/components/ScenarioSwitcher";
-import MessageList from "@/components/MessageList";
-import BottomControlBar from "@/components/BottomControlBar";
-import { SpeechContext, useSpeech } from "@/components/speech";
+import { useState, useEffect, useRef } from "react";
+import ChatWindow, { type Pending } from "@/components/ChatWindow";
+import { characters } from "@/lib/characters";
+import { feedback } from "@/lib/validation";
+import { level } from "@/lib/affinity";
+import type { Mode, ScenarioId, Turn } from "@/lib/types";
 
 export default function Home() {
-  const [scenario, select] = useState(scenarios[0]);
+  const [id, select] = useState<ScenarioId>("standup");
+  const [mode, setMode] = useState<Mode>();
   const [sessions, setSessions] = useState<Partial<Record<ScenarioId, Turn[]>>>(
     {},
   );
-  const [mode, setMode] = useState<Mode>();
-  const [bannerDismissed, dismissBanner] = useState(false);
-  const [rate, setRate] = useState(1);
-  const [reset, setReset] = useState(0);
+  const [drafts, setDrafts] = useState<Partial<Record<ScenarioId, Pending>>>(
+    {},
+  );
   const requests = useRef(new Map<ScenarioId, AbortController>());
-  const { id } = scenario;
-  const turns = sessions[id] ?? [];
-  const last = turns.at(-1);
-  const speech = useSpeech(mode, rate);
-
   useEffect(() => {
+    const slug = new URLSearchParams(location.search).get("with");
+    select(
+      Object.values(characters).find((c) => c.slug === slug)?.scenarioId ??
+        "standup",
+    );
     fetch("/api/status")
       .then((r) => r.json())
-      .then((data) => setMode(data.mode))
+      .then((d) => setMode(d.mode === "live" ? "live" : "demo"))
       .catch(() => {});
   }, []);
-
-  async function send(text: string, retry = false) {
-    if (requests.current.has(id) || !text.trim()) return;
-    speech.stop();
+  const c = characters[id],
+    turns = sessions[id] ?? [],
+    xp = 0;
+  async function submit(t: Pending) {
+    if (requests.current.has(id)) return;
     const controller = new AbortController();
     requests.current.set(id, controller);
-    const previous = retry ? turns.slice(0, -1) : turns;
-    const meta =
-      retry && last
-        ? last
-        : {
-            id: crypto.randomUUID(),
-            at: Date.now(),
-            source: "text" as const,
-            appliedAffinity: 0,
-          };
-    function update(turn: Pick<Turn, "text" | "feedback" | "error">) {
-      setSessions((all) => ({
-        ...all,
-        [id]: [...previous, { ...meta, error: false, ...turn }],
-      }));
-    }
-    update({ text });
-    const history: Message[] = [{ role: "assistant", text: scenario.opening }];
-    for (const turn of previous)
-      if (turn.feedback)
-        history.push(
-          { role: "user", text: turn.text },
-          { role: "assistant", text: turn.feedback.reply_en },
-        );
+    const update = (value?: Pending) =>
+      setDrafts((all) => ({ ...all, [id]: value }));
+    update({ ...t, error: false });
+    const affinityLevel = level(xp);
+    const history = [
+      { role: "assistant", text: c.greetings[affinityLevel - 1][0] },
+      ...turns.flatMap((turn) =>
+        turn.feedback
+          ? [
+              { role: "user", text: turn.text },
+              { role: "assistant", text: turn.feedback.reply_en },
+            ]
+          : [],
+      ),
+    ].slice(-12);
     try {
-      const response = await fetch("/api/coach", {
+      const res = await fetch("/api/coach", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           scenarioId: id,
-          userText: text,
-          history: history.slice(-12),
+          userText: t.text,
+          history,
+          inputSource: t.source,
+          practiceTarget: t.practiceTarget,
+          affinityLevel,
         }),
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error();
-      const feedback: Feedback = await response.json();
-      if (!controller.signal.aborted) update({ text, feedback });
+      const data: unknown = await res.json();
+      if (!res.ok || !feedback(data)) throw Error();
+      if (controller.signal.aborted) return;
+      update();
+      const completed = { ...t, error: false, feedback: data };
+      setSessions((all) => ({ ...all, [id]: [...turns, completed] }));
     } catch {
-      if (!controller.signal.aborted) update({ text, error: true });
+      if (!controller.signal.aborted) update({ ...t, error: true });
     } finally {
       if (requests.current.get(id) === controller) requests.current.delete(id);
     }
   }
-
-  function restart() {
-    speech.stop();
-    requests.current.get(id)?.abort();
-    requests.current.delete(id);
-    setSessions((all) => ({ ...all, [id]: [] }));
-    setReset((n) => n + 1);
-  }
-
   return (
-    <SpeechContext.Provider value={speech}>
-      <header>
-        <div className="wrap flex items-center justify-between">
-          <h1>
-            <span className="logo">
-              <AudioLines size={24} />
-            </span>
-            职场英语口语教练
-          </h1>
-          <div className="flex items-center gap-4">
-            {(last?.feedback?.mode ?? mode) === "demo" && (
-              <span className="demo">
-                <i />
-                <span>Demo Mode</span>演示模式
-              </span>
-            )}
-            <label className="speed">
-              <Gauge size={17} />
-              <span>语速</span> {rate}×
-              <select
-                aria-label="朗读语速"
-                value={rate}
-                onChange={(e) => {
-                  speech.stop();
-                  setRate(Number(e.target.value));
-                }}
-              >
-                {[0.75, 1, 1.25].map((n) => (
-                  <option key={n} value={n}>
-                    {n}×
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </div>
-      </header>
-      {mode === "demo" && !bannerDismissed && (
-        <div className="demo-banner">
-          <div className="wrap">
-            当前为演示模式（本地智能纠错 + 浏览器朗读），配置百炼 API Key
-            后自动切换实时语音接口
-            <button
-              aria-label="关闭演示模式提示"
-              onClick={() => dismissBanner(true)}
-            >
-              <X size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-      <main className="wrap">
-        <ScenarioSwitcher
-          active={id}
-          choose={(s) => {
-            speech.stop();
-            select(s);
-          }}
-        />
-        <section className="desk" key={id + reset}>
-          <div className="intro">
-            <div>
-              <h2>
-                {scenario.name} <span>{scenario.title}</span>
-              </h2>
-              <p>{scenario.description}</p>
-            </div>
-            <button onClick={restart} aria-label="重新开始本场景">
-              <RotateCcw size={16} />
-              <span>重新开始</span>
-            </button>
-          </div>
-          <MessageList
-            scenario={scenario}
-            turns={turns}
-            retry={() => last && send(last.text, true)}
-          />
-          <BottomControlBar
-            mode={mode}
-            hasTurns={turns.length > 0}
-            samples={scenario.samples}
-            busy={!!last && !last.feedback && !last.error}
-            send={send}
-          />
-        </section>
-      </main>
-    </SpeechContext.Provider>
+    <ChatWindow
+      key={id}
+      c={c}
+      turns={turns}
+      pending={drafts[id]}
+      mode={mode}
+      submit={submit}
+    />
   );
 }

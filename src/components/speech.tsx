@@ -9,7 +9,12 @@ import {
 import { Square, Volume2 } from "lucide-react";
 import type { Mode } from "@/lib/types";
 
-export function useSpeech(mode: Mode | undefined, rate: number) {
+export function useSpeech(
+  mode: Mode | undefined,
+  rate: number,
+  voice: string,
+  pitch: number,
+) {
   const [active, setActive] = useState("");
   const [error, setError] = useState(false);
   const player = useRef<HTMLAudioElement | null>(null);
@@ -48,6 +53,7 @@ export function useSpeech(mode: Mode | undefined, rate: number) {
       line.voice =
         synth.getVoices().find((v) => /^en[-_](US|GB)/i.test(v.lang)) ?? null;
       line.rate = rate;
+      line.pitch = pitch;
       line.onend = done;
       line.onerror = fail;
       synth.speak(line);
@@ -57,7 +63,7 @@ export function useSpeech(mode: Mode | undefined, rate: number) {
       const result = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, voice }),
         signal,
       });
       const { audioUrl, audioBase64, mimeType } = await result.json();
