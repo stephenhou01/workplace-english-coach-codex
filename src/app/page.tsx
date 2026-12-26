@@ -4,32 +4,119 @@ import ChatWindow, { type Pending } from "@/components/ChatWindow";
 import { characters } from "@/lib/characters";
 import { feedback } from "@/lib/validation";
 import { level } from "@/lib/affinity";
-import type { Mode, ScenarioId, Turn } from "@/lib/types";
+import type { Mode, ScenarioId, Progress } from "@/lib/types";
+
+import CharacterLobby from "@/components/CharacterLobby";
+import ConsentSheet from "@/components/ConsentSheet";
+import MoreMenu from "@/components/MoreMenu";
+import { readProgress, saveProgress } from "@/lib/progress";
 
 export default function Home() {
-  const [id, select] = useState<ScenarioId>("standup");
+  const [active, select] = useState<ScenarioId>();
+  const [progress, setProgress] = useState<Progress>();
+  const current = useRef<Progress>(undefined);
+  const [consent, ask] = useState<ScenarioId>();
+  const [reset, bump] = useState(0);
+  const [rate, setRate] = useState(1);
+  const [auto, setAuto] = useState(false);
   const [mode, setMode] = useState<Mode>();
-  const [sessions, setSessions] = useState<Partial<Record<ScenarioId, Turn[]>>>(
-    {},
-  );
+  function save(p: Progress) {
+    current.current = p;
+    setProgress(p);
+    saveProgress(p);
+  }
   const [drafts, setDrafts] = useState<Partial<Record<ScenarioId, Pending>>>(
     {},
   );
   const requests = useRef(new Map<ScenarioId, AbortController>());
   useEffect(() => {
-    const slug = new URLSearchParams(location.search).get("with");
-    select(
-      Object.values(characters).find((c) => c.slug === slug)?.scenarioId ??
-        "standup",
-    );
+    function sync() {
+      const p = readProgress();
+      current.current = p;
+      setProgress(p);
+      const slug = new URLSearchParams(location.search).get("with");
+      const id = Object.values(characters).find(
+        (c) => c.slug === slug || c.scenarioId === slug,
+      )?.scenarioId;
+      ask(p.adult === null ? id : undefined);
+      select(p.adult === null ? undefined : id);
+      if (id && p.adult !== null && p.last !== id) save({ ...p, last: id });
+    }
+    sync();
+    window.addEventListener("popstate", sync);
     fetch("/api/status")
       .then((r) => r.json())
       .then((d) => setMode(d.mode === "live" ? "live" : "demo"))
       .catch(() => {});
+
+    return () => window.removeEventListener("popstate", sync);
   }, []);
+  if (!progress) return null;
+  const p = progress;
+  function enter(id: ScenarioId, adult = p.adult) {
+    if (adult === null) return ask(id);
+    if (new URLSearchParams(location.search).has("with"))
+      history.replaceState(null, "", "/");
+    history.pushState({ fromLobby: true }, "", "/?with=" + characters[id].slug);
+    save({ ...p, adult, focusMode: !adult || p.focusMode, last: id });
+    ask(undefined);
+    select(id);
+  }
+  function back() {
+    ask(undefined);
+    select(undefined);
+    if (history.state?.fromLobby) history.back();
+    else history.replaceState(null, "", "/");
+  }
+  function toggle() {
+    if (p.adult) save({ ...p, focusMode: !p.focusMode });
+  }
+  if (!active)
+    return (
+      <>
+        <CharacterLobby
+          progress={p}
+          mode={mode}
+          enter={enter}
+          toggle={toggle}
+        />
+        {consent && (
+          <ConsentSheet
+            close={back}
+            accept={(adult) => enter(consent, adult)}
+          />
+        )}
+      </>
+    );
+  const id = active;
   const c = characters[id],
-    turns = sessions[id] ?? [],
-    xp = 0;
+    state = p.characters[id],
+    turns = state?.turns ?? [],
+    xp = p.focusMode ? 0 : (state?.xp ?? 0);
+  function restart() {
+    requests.current.get(id)?.abort();
+    requests.current.delete(id);
+    setDrafts((all) => ({ ...all, [id]: undefined }));
+    if (state)
+      save({
+        ...p,
+        characters: { ...p.characters, [id]: { ...state, turns: [] } },
+      });
+    bump((n) => n + 1);
+  }
+  function clear() {
+    requests.current.forEach((r) => r.abort());
+    requests.current.clear();
+    setDrafts({});
+    save({
+      v: 3,
+      adult: p.adult === false ? false : null,
+      focusMode: p.adult === false,
+      characters: {},
+      practiceDays: [],
+    });
+    back();
+  }
   async function submit(t: Pending) {
     if (requests.current.has(id)) return;
     const controller = new AbortController();
@@ -68,7 +155,19 @@ export default function Home() {
       if (controller.signal.aborted) return;
       update();
       const completed = { ...t, error: false, feedback: data };
-      setSessions((all) => ({ ...all, [id]: [...turns, completed] }));
+      const latest = current.current!;
+      save({
+        ...latest,
+        characters: {
+          ...latest.characters,
+          [id]: {
+            xp,
+            celebratedLevel: level(xp),
+            today: { date: new Date().toISOString().slice(0, 10), gained: 0 },
+            turns: [...turns, completed].slice(-20),
+          },
+        },
+      });
     } catch {
       if (!controller.signal.aborted) update({ ...t, error: true });
     } finally {
@@ -77,7 +176,25 @@ export default function Home() {
   }
   return (
     <ChatWindow
-      key={id}
+      key={id + reset}
+      xp={xp}
+      focus={p.focusMode}
+      back={back}
+      rate={rate}
+      auto={auto}
+      menu={
+        <MoreMenu
+          focus={p.focusMode}
+          locked={!p.adult}
+          toggle={toggle}
+          rate={rate}
+          auto={auto}
+          setRate={setRate}
+          setAuto={setAuto}
+          restart={restart}
+          clear={clear}
+        />
+      }
       c={c}
       turns={turns}
       pending={drafts[id]}
