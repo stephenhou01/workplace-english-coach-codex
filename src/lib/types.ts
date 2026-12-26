@@ -3,6 +3,7 @@ export type ScenarioId =
 export interface Scenario {
   id: ScenarioId;
   name: string;
+  defaultCharacter: CharacterId;
   title: string;
   description: string;
   role: string;
@@ -86,9 +87,34 @@ export interface Feedback extends Learning, Emotion {
   emotion_score: number;
 }
 type Pair = [string, string];
+export type CharacterId =
+  | "vivian"
+  | "harper"
+  | "quinn"
+  | "nora"
+  | "chloe"
+  | "ivy"
+  | "luna"
+  | "rita"
+  | "sophia"
+  | "renee"
+  | "blair"
+  | "daisy"
+  | "elena"
+  | "victoria"
+  | "june"
+  | "mira"
+  | "mia"
+  | "claire"
+  | "yuki"
+  | "stella";
 export interface Character {
+  id: CharacterId;
+  defaultMood: "normal" | "teasing";
+  followUps: Pair[];
+  acknowledgments: [Pair, Pair];
   name: string;
-  slug: string;
+  slug: CharacterId;
   scenarioId: ScenarioId;
   scenarioName: string;
   identity: string;

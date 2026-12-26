@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import ChatWindow, { type Pending } from "@/components/ChatWindow";
-import { characters } from "@/lib/characters";
+import { defaultCharacters as characters } from "@/lib/characters";
 import { feedback } from "@/lib/validation";
 import { level } from "@/lib/affinity";
 import type { Mode, ScenarioId, Progress } from "@/lib/types";

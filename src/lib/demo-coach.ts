@@ -1,8 +1,7 @@
 import {
   characters,
-  acknowledgments,
+  resolveCharacter,
   specialQuestions,
-  followUps,
   type ResponsePair,
 } from "./characters";
 import { normalize, flirt, score } from "./affinity";
@@ -758,6 +757,7 @@ const nextLines: Record<ScenarioId, ResponsePair> = {
 
 interface Context {
   scenarioId: ScenarioId;
+  characterId?: string;
   userText: string;
   history: Message[];
   inputSource: InputSource;
@@ -766,7 +766,13 @@ interface Context {
 }
 
 export function demoReply(
-  { scenarioId: id, userText, history, playerName = "Alex" }: Context,
+  {
+    scenarioId: id,
+    characterId,
+    userText,
+    history,
+    playerName = "Alex",
+  }: Context,
   highlight: boolean,
   natural: boolean,
   offTopic = false,
@@ -775,7 +781,10 @@ export function demoReply(
     const [reply_en, reply_zh] = specialQuestions.redirect;
     return { reply_en, reply_zh };
   }
-  const choices = followUps[id];
+  const { followUps: choices, acknowledgments } = resolveCharacter(
+    id,
+    characterId,
+  );
   const round = history.filter((m) => m.role === "user").length;
   const recent = history.filter((m) => m.role === "assistant").slice(-4);
   const unused = ([question]: ResponsePair) =>
@@ -794,7 +803,7 @@ export function demoReply(
       ? special
       : ([...choices.slice(start), ...choices.slice(0, start)].find(unused) ??
         choices[start]);
-  const [praise, translation] = acknowledgments[id][highlight ? 1 : 0];
+  const [praise, translation] = acknowledgments[highlight ? 1 : 0];
   return {
     reply_en: `${playerName}, ${praise} ${question}`,
     reply_zh: `${playerName}，${translation}${zh}`,

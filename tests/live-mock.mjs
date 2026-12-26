@@ -167,3 +167,14 @@ test("advances cannot lose the original correction or earn points", async () => 
   assert.equal(r.corrected_en, "You are so pretty and I really like you.");
   assert.equal(r.affinity_delta, 0);
 });
+test("live persona and nickname are selected independently of the scenario", async () => {
+  const r = await coach(valid, undefined, {
+    characterId: "harper",
+    playerName: " Lee ",
+  });
+  assert.equal(r.mode, "live");
+  assert.match(r.reply_en, /^Lee, .*\?$/);
+  const prompt = (await control()).last.messages[0].content;
+  assert.match(prompt, /Harper.*empathy, clarity/);
+  assert.match(prompt, /"Lee"/);
+});

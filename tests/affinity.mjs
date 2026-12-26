@@ -359,3 +359,15 @@ test("10.2 #28–30 address the player without changing grading", async () => {
     assert.equal(result.mood, "wink");
   }
 });
+test("10.2 #33–35 legacy defaults, Harper and invalid partner fallback", async () => {
+  const [id, text] = cases[0];
+  const original = await evaluate(id, text);
+  for (const characterId of ["vivian", "chloe", "constructor", "", null, {}])
+    assert.deepEqual(await evaluate(id, text, { characterId }), original);
+  const line = cases[2][1];
+  const harper = await evaluate(id, line, { characterId: "harper" });
+  assert.equal(harper.affinity_delta, 10);
+  assert.match(harper.reply_en, /^Alex, .*\?$/);
+  assert.notEqual(harper.reply_en, (await evaluate(id, line)).reply_en);
+  assert.doesNotMatch(harper.reply_en, /You're on time/);
+});

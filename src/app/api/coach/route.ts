@@ -1,6 +1,6 @@
 import { correct, demoCoach, demoReply } from "@/lib/demo-coach";
 import { scenarios } from "@/lib/scenarios";
-import { characters } from "@/lib/characters";
+import { resolveCharacter } from "@/lib/characters";
 import {
   flirt,
   praise,
@@ -17,17 +17,23 @@ import {
   integer,
   record,
 } from "@/lib/validation";
-import type { Feedback, Learning, Message, Scenario } from "@/lib/types";
+import type {
+  Feedback,
+  Learning,
+  Message,
+  Scenario,
+  Character,
+} from "@/lib/types";
 import { completion, key, model } from "../dashscope";
 
 function prompt(
   s: Scenario,
+  c: Character,
   level: number,
   spoken: boolean,
   playerName: string,
   sample: boolean,
 ) {
-  const c = characters[s.id];
   const tone = [
     "professional and welcoming",
     "more relaxed",
@@ -116,8 +122,10 @@ export async function POST(req: Request) {
       ? body.affinityLevel
       : 1;
   const playerName = validName(body.playerName) ?? "Alex";
+  const character = resolveCharacter(scenario.id, body.characterId);
   const context = {
     scenarioId: scenario.id,
+    characterId: character.slug,
     userText,
     history,
     inputSource,
@@ -134,6 +142,7 @@ export async function POST(req: Request) {
             role: "system",
             content: prompt(
               scenario,
+              character,
               level,
               spoken,
               playerName,

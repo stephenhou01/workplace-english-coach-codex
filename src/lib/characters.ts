@@ -1,14 +1,128 @@
-import type { Character, ScenarioId } from "./types";
-export const characters: Record<ScenarioId, Character> = {
+import type { Character, CharacterId, ScenarioId, Level } from "./types";
+export type ResponsePair = [string, string];
+export const followUps: Record<ScenarioId, ResponsePair[]> = {
+  standup: [
+    ["What's your top priority today?", "今天你最优先处理什么？"],
+    ["Is there anything we can help unblock?", "有什么需要我们帮忙推进的吗？"],
+    ["When can we test it?", "什么时候能测试？"],
+    ["Who's taking the lead on this?", "谁来牵头？"],
+    ["How will you handle it?", "打算怎么处理？"],
+  ],
+  "client-followup": [
+    ["When can we expect the next update?", "我们什么时候能收到下一次更新？"],
+    ["How will this affect our launch date?", "对上线日期有什么影响？"],
+    ["Could you confirm the delivery window?", "能确认一下交付时间吗？"],
+    ["What can my team review today?", "今天我的团队能审核什么？"],
+    ["If the schedule slips, who will notify us?", "谁会通知我们？"],
+  ],
+  pushback: [
+    ["What could we ship by Friday?", "周五前我们可以交付哪些内容？"],
+    [
+      "Which features would you move to the next release?",
+      "你会把哪些功能放到下个版本？",
+    ],
+    ["What would you cut?", "你打算砍什么？"],
+    [
+      "What's the smallest version worth launching?",
+      "值得上线的最小版本是什么？",
+    ],
+    ["What would that buy us?", "能换来什么？"],
+  ],
+  interview: [
+    [
+      "What was your biggest contribution to the team?",
+      "你给团队带来的最大贡献是什么？",
+    ],
+    ["How did you measure the impact of your work?", "你如何衡量工作成果？"],
+    ["What did you learn from that experience?", "那段经历教会了你什么？"],
+    [
+      "Could you walk me through one decision you made?",
+      "可以讲讲你做过的一个决定吗？",
+    ],
+    ["What would you try differently next time?", "下次你会尝试哪些不同做法？"],
+  ],
+  "free-talk": [
+    ["What's been the highlight of your week?", "本周最让你开心的事是什么？"],
+    ["How did that go?", "进展如何？"],
+
+    ["What's your usual order?", "你平时喝什么？"],
+    [
+      "What's something fun you're looking forward to?",
+      "最近有什么好玩的事值得期待？",
+    ],
+    ["Oh, who else was there?", "还有谁在场？"],
+  ],
+};
+
+export const acknowledgments: Record<ScenarioId, [ResponsePair, ResponsePair]> =
+  {
+    standup: [
+      ["thanks for the update.", "谢谢同步。"],
+      ["great summary, straight to the point!", "总结得真好，直奔重点！"],
+    ],
+    "client-followup": [
+      ["thanks for being upfront.", "谢谢你坦诚说明。"],
+      ["that was clear and thoughtful!", "你说得清楚又周到！"],
+    ],
+    pushback: [
+      ["good of you to speak up.", "肯说出来就好。"],
+      ["now that's a convincing point!", "这个说法真有说服力！"],
+    ],
+    interview: [
+      ["thanks for sharing that with me.", "谢谢你愿意分享。"],
+      ["you made that point stand out beautifully!", "你把重点讲得很出彩！"],
+    ],
+    "free-talk": [
+      ["glad you brought that up!", "很高兴你提到这个！"],
+      ["you really know how to get a conversation going!", "你可真会聊！"],
+    ],
+  };
+export const specialQuestions = {
+  clear: [
+    "What milestone are you aiming for next?",
+    "你接下来想达成什么阶段性目标？",
+  ],
+  delay: [
+    "What caused the delay, and when can we expect delivery?",
+    "延期的原因是什么？预计什么时候能交付？",
+  ],
+  feedback: [
+    "Would it help if I followed up with Design?",
+    "需要我跟设计团队跟进一下吗？",
+  ],
+  redirect: [
+    "Let's keep this about work. What are you working on?",
+    "我们聊工作吧。你最近在忙什么？",
+  ],
+} satisfies Record<string, ResponsePair>;
+// Fixed registration in source pixels. Both layers use the same 2:3 field of view.
+export function portraitFrame(slug: string, pose: "normal" | "wink") {
+  if (slug === "vivian")
+    return {
+      left: pose === "wink" ? 14 : 1,
+      top: pose === "wink" ? 13 : 10,
+      width: 884,
+      height: 1326,
+    };
+  return { left: 0, top: 0, width: 900, height: 1350 };
+}
+
+export const tapLimitLine = "Okay, enough poking. Say something in English!";
+
+export const defaultCharacters: Record<ScenarioId, Character> = {
   standup: {
+    id: "vivian",
+    defaultMood: "normal",
+    followUps: followUps["standup"],
+    acknowledgments: acknowledgments["standup"],
     name: "Vivian",
     slug: "vivian",
     scenarioId: "standup",
     scenarioName: "站会同步",
     identity: "霸气御姐女领导",
     age: 34,
-    tags: ["气场强", "护短", "讨厌废话"],
-    style: "短句、祈使句，先要结论",
+    tags: ["霸气御姐", "护短", "讨厌废话"],
+    style: "先短句肯定，再追问结论和时间",
     favorites: ["initiative", "clarity"],
     tip: "说清进度和时间，主动接活",
     avoid: "只说 almost done",
@@ -66,14 +180,18 @@ export const characters: Record<ScenarioId, Character> = {
     ],
   },
   "client-followup": {
+    id: "chloe",
+    defaultMood: "normal",
+    followUps: followUps["client-followup"],
+    acknowledgments: acknowledgments["client-followup"],
     name: "Chloe",
     slug: "chloe",
     scenarioId: "client-followup",
-    scenarioName: "客户跟进",
+    scenarioName: "客户需求跟进",
     identity: "干练女客户",
     age: 31,
-    tags: ["效率高", "重承诺", "外冷内热"],
-    style: "直接、礼貌，紧盯时间",
+    tags: ["精致干练", "重承诺", "外冷内热"],
+    style: "礼貌肯定后，盯住交付时间",
     favorites: ["empathy", "ownership"],
     tip: "先体谅她的处境，再认账",
     avoid: "找借口",
@@ -131,14 +249,18 @@ export const characters: Record<ScenarioId, Character> = {
     ],
   },
   pushback: {
+    id: "sophia",
+    defaultMood: "teasing",
+    followUps: followUps["pushback"],
+    acknowledgments: acknowledgments["pushback"],
     name: "Sophia",
     slug: "sophia",
     scenarioId: "pushback",
-    scenarioName: "谈排期",
+    scenarioName: "委婉申请延期",
     identity: "高冷毒舌产品总监",
     age: 33,
-    tags: ["嘴硬", "眼光毒", "服聪明人"],
-    style: "反问和冷幽默，毒舌对事不对人",
+    tags: ["高冷毒舌", "嘴硬", "服聪明人"],
+    style: "先冷淡肯定，再逼问替代方案",
     favorites: ["boundary", "clarity"],
     tip: "别只说不行，给她一个替代方案",
     avoid: "无条件答应",
@@ -199,14 +321,18 @@ export const characters: Record<ScenarioId, Character> = {
     ],
   },
   interview: {
+    id: "elena",
+    defaultMood: "normal",
+    followUps: followUps["interview"],
+    acknowledgments: acknowledgments["interview"],
     name: "Elena",
     slug: "elena",
     scenarioId: "interview",
-    scenarioName: "英文面试",
+    scenarioName: "面试自我介绍",
     identity: "知性温柔面试官",
     age: 35,
-    tags: ["温柔", "会倾听", "看得穿你"],
-    style: "语速慢，追问细节，常给台阶",
+    tags: ["温柔知性", "会倾听", "看得穿你"],
+    style: "慢声肯定具体成果，再给你台阶追问",
     favorites: ["confidence", "curiosity"],
     tip: "讲具体成果，也敢反问她",
     avoid: "自我贬低",
@@ -264,14 +390,18 @@ export const characters: Record<ScenarioId, Character> = {
     ],
   },
   "free-talk": {
+    id: "mia",
+    defaultMood: "normal",
+    followUps: followUps["free-talk"],
+    acknowledgments: acknowledgments["free-talk"],
     name: "Mia",
     slug: "mia",
     scenarioId: "free-talk",
-    scenarioName: "茶水间闲聊",
+    scenarioName: "职场自由聊",
     identity: "甜美海归同事",
     age: 27,
-    tags: ["爱笑", "自来熟", "咖啡续命"],
-    style: "口语化，爱用感叹和反问",
+    tags: ["甜美成年", "爱笑", "自来熟"],
+    style: "热情肯定后，反问近况把话接住",
     favorites: ["appreciation", "curiosity"],
     tip: "夸得具体，记得问她近况",
     avoid: "句句终结话题",
@@ -329,113 +459,887 @@ export const characters: Record<ScenarioId, Character> = {
     ],
   },
 };
-export type ResponsePair = [string, string];
-export const followUps: Record<ScenarioId, ResponsePair[]> = {
-  standup: [
-    ["What's your top priority today?", "今天你最优先处理什么？"],
-    ["Is there anything we can help unblock?", "有什么需要我们帮忙推进的吗？"],
-    ["When can we test it?", "什么时候能测试？"],
-    ["Who's taking the lead on this?", "谁来牵头？"],
-    ["How will you handle it?", "打算怎么处理？"],
-  ],
-  "client-followup": [
-    ["When can we expect the next update?", "我们什么时候能收到下一次更新？"],
-    ["How will this affect our launch date?", "对上线日期有什么影响？"],
-    ["Could you confirm the delivery window?", "能确认一下交付时间吗？"],
-    ["What can my team review today?", "今天我的团队能审核什么？"],
-    ["If the schedule slips, who will notify us?", "谁会通知我们？"],
-  ],
-  pushback: [
-    ["What could we ship by Friday?", "周五前我们可以交付哪些内容？"],
-    [
-      "Which features would you move to the next release?",
-      "你会把哪些功能放到下个版本？",
-    ],
-    ["What would you cut?", "你打算砍什么？"],
-    [
-      "What's the smallest version worth launching?",
-      "值得上线的最小版本是什么？",
-    ],
-    ["What would that buy us?", "能换来什么？"],
-  ],
-  interview: [
-    [
-      "What was your biggest contribution to the team?",
-      "你给团队带来的最大贡献是什么？",
-    ],
-    ["How did you measure the impact of your work?", "你如何衡量工作成果？"],
-    ["What did you learn from that experience?", "那段经历教会了你什么？"],
-    [
-      "Could you walk me through one decision you made?",
-      "可以讲讲你做过的一个决定吗？",
-    ],
-    ["What would you try differently next time?", "下次你会尝试哪些不同做法？"],
-  ],
-  "free-talk": [
-    ["What's been the highlight of your week?", "本周最让你开心的事是什么？"],
-    ["How did that go?", "进展如何？"],
 
-    ["What's your usual order?", "你平时喝什么？"],
-    [
-      "What's something fun you're looking forward to?",
-      "最近有什么好玩的事值得期待？",
+export const characters: Record<CharacterId, Character> = {
+  vivian: defaultCharacters["standup"],
+  harper: {
+    ...defaultCharacters["standup"],
+    id: "harper",
+    slug: "harper",
+    name: "Harper",
+    age: 32,
+    identity: "团队导师",
+    tags: ["温柔鼓励", "会倾听", "给台阶"],
+    style: "先接住对方的紧张，再问下一步",
+    favorites: ["empathy", "clarity"],
+    tip: "先体谅同事，再给下一步时间",
+    avoid: "忽略同事的困难",
+    voice: "Maia",
+    pitch: 1.0,
+    defaultMood: "normal",
+    hook: "别急，先说你已经完成的部分。",
+    greetings: [
+      [
+        "Hi, {昵称}. Take a breath. What did you finish yesterday?",
+        "嗨，{昵称}。先缓一口气。你昨天完成了什么？",
+      ],
+      ["You can take it slowly. What's done?", "慢慢来。完成什么了？"],
+      [
+        "I've set aside a few minutes. Where could you use help?",
+        "特地留了几分钟。哪里需要帮忙？",
+      ],
+      [
+        "We've worked through tougher weeks. What's next?",
+        "更难的日子我们都过来了。下一步呢？",
+      ],
     ],
-    ["Oh, who else was there?", "还有谁在场？"],
-  ],
+    acknowledgments: [
+      ["thanks for talking it through.", "谢谢你愿意讲出来。"],
+      ["you made the next step feel manageable!", "你讲得让下一步变得可行了！"],
+    ],
+    followUps: [
+      ["What feels doable today?", "今天做什么比较有把握？"],
+      ["Where could I lend a hand?", "我能在哪儿搭把手？"],
+      ["Which step worries you most?", "哪一步最让你担心？"],
+      ["When should we check in together?", "我们什么时候再对一下？"],
+      ["Who could help you get started?", "谁能帮你开个头？"],
+    ],
+    reactions: {
+      normal: ["I'm listening."],
+      happy: ["Glad you shared that."],
+      wink: ["That made the whole team breathe easier."],
+      impressed: ["You thought of everyone's needs."],
+      teasing: ["Let's try a fresh angle."],
+    },
+    practice: "Much smoother this time!",
+    taps: [
+      ["Need a moment?", "需要缓一缓吗？"],
+      ["One step at a time.", "一步一步来。"],
+      ["I'll take notes.", "我来记笔记。"],
+    ],
+  },
+  quinn: {
+    ...defaultCharacters["standup"],
+    id: "quinn",
+    slug: "quinn",
+    name: "Quinn",
+    age: 33,
+    identity: "质量负责人",
+    tags: ["毒舌傲娇", "眼光挑", "服结果"],
+    style: "嘴上挑剔，但会具体肯定做成的事",
+    favorites: ["boundary", "clarity"],
+    tip: "说清交付边界和验收时间",
+    avoid: "只报忙碌程度",
+    voice: "Vivian",
+    pitch: 0.95,
+    defaultMood: "teasing",
+    hook: "结论先说。形容词可以省。",
+    greetings: [
+      [
+        "You're here, {昵称}. Skip the warm-up. What actually moved?",
+        "来了，{昵称}。客套就免了。到底推进了什么？",
+      ],
+      ["You have the floor. What shipped?", "轮到你了。交付了什么？"],
+      [
+        "I checked the board. What changed since then?",
+        "我看过看板了。后来有什么变化？",
+      ],
+      [
+        "I saved you the hardest question. What's the risk?",
+        "最难的问题留给你了。风险在哪？",
+      ],
+    ],
+    acknowledgments: [
+      ["good start.", "开头不错。"],
+      ["that point holds up under scrutiny!", "这点还真经得起推敲！"],
+    ],
+    followUps: [
+      ["What can I verify right now?", "现在能核实什么？"],
+      ["Which test passed?", "哪项测试过了？"],
+      ["What missed the cut?", "什么没能赶上？"],
+      ["When can I see the build?", "我何时能看到构建结果？"],
+      ["What's the biggest remaining risk?", "剩下最大的风险是什么？"],
+    ],
+    reactions: {
+      normal: ["I'm taking notes."],
+      happy: ["That counts."],
+      wink: ["Even I'd sign off on that."],
+      impressed: ["You found the weak spot."],
+      teasing: ["Can we skip the adjectives?"],
+    },
+    practice: "Sharper the second time.",
+    taps: [
+      ["Testing my patience?", "在测我的耐心吗？"],
+      ["One tap, zero metrics.", "点了一下，数据还是零。"],
+      ["Show me the build.", "让我看看构建结果。"],
+    ],
+  },
+  nora: {
+    ...defaultCharacters["standup"],
+    id: "nora",
+    slug: "nora",
+    name: "Nora",
+    age: 28,
+    identity: "站会主持人",
+    tags: ["明快推进", "爱确认", "讨厌含糊"],
+    style: "轻快夸奖后，立刻确认下一步",
+    favorites: ["initiative", "curiosity"],
+    tip: "主动认领任务，再问一句确认",
+    avoid: "含糊带过",
+    voice: "Cherry",
+    pitch: 1.1,
+    defaultMood: "normal",
+    hook: "我们快速对一下，然后各自开工。",
+    greetings: [
+      [
+        "Hey, {昵称}! Quick sync. What's done, and what's next?",
+        "嘿，{昵称}！快速对一下。什么做完了，下一步是什么？",
+      ],
+      ["Right on cue. What's first today?", "来得正好。今天先做什么？"],
+      ["The board is ready. Which card moved?", "看板准备好了。哪张卡动了？"],
+      [
+        "Let's beat the clock. What did we finish?",
+        "争分夺秒吧。我们完成了什么？",
+      ],
+    ],
+    acknowledgments: [
+      ["nice of you to jump in!", "谢谢你主动发言！"],
+      ["great pace and a clear point!", "节奏明快，重点清楚！"],
+    ],
+    followUps: [
+      ["What's our next move?", "下一步怎么走？"],
+      ["Can we confirm the owner?", "能确认负责人吗？"],
+      ["Are we good for noon?", "中午没问题吧？"],
+      ["Who needs a heads-up?", "需要提前通知谁？"],
+      ["What can we check off now?", "现在能勾掉哪项？"],
+    ],
+    reactions: {
+      normal: ["Got it!"],
+      happy: ["We're moving!"],
+      wink: ["That's a sync worth waking up for!"],
+      impressed: ["You're a step ahead!"],
+      teasing: ["New card, please!"],
+    },
+    practice: "Now it clicks!",
+    taps: [
+      ["Timer's running!", "计时开始了！"],
+      ["Ready to sprint?", "准备冲刺了吗？"],
+      ["Tap twice for coffee?", "点两下有咖啡吗？"],
+    ],
+  },
+  chloe: defaultCharacters["client-followup"],
+  ivy: {
+    ...defaultCharacters["client-followup"],
+    id: "ivy",
+    slug: "ivy",
+    name: "Ivy",
+    age: 36,
+    identity: "采购负责人",
+    tags: ["强势采购", "要承诺", "不听空话"],
+    style: "先认可态度，再要求明确承诺",
+    favorites: ["ownership", "clarity"],
+    tip: "承担责任并给出明确日期",
+    avoid: "只说尽快",
+    voice: "Katerina",
+    pitch: 0.92,
+    defaultMood: "teasing",
+    hook: "我要的是日期，不是心情。",
+    greetings: [
+      [
+        "{昵称}, I need a date, not a mood. Are we still on track?",
+        "{昵称}，我要的是日期，不是心情。还能按时吗？",
+      ],
+      [
+        "I've opened the order. What's the delivery date?",
+        "订单打开了。哪天交货？",
+      ],
+      ["My buyer is here. What can I promise?", "采购员到了。我能承诺什么？"],
+      [
+        "You're on my shortlist. Can you hold the date?",
+        "你入围了。能守住日期吗？",
+      ],
+    ],
+    acknowledgments: [
+      ["I appreciate the direct answer.", "谢谢你直接回应。"],
+      [
+        "that's the clarity I need from a supplier!",
+        "供应商就该说得这么清楚！",
+      ],
+    ],
+    followUps: [
+      ["What date will you commit to?", "你承诺哪天交付？"],
+      ["Can I have that in writing?", "能书面确认吗？"],
+      ["Who will cover the extra cost?", "额外费用谁承担？"],
+      ["What quantity can you guarantee?", "能保证多少数量？"],
+      ["When will the order ship?", "订单何时发货？"],
+    ],
+    reactions: {
+      normal: ["I'm following."],
+      happy: ["That helps procurement."],
+      wink: ["I'd renew on those terms."],
+      impressed: ["Now you're negotiating."],
+      teasing: ["Try a firm commitment."],
+    },
+    practice: "That's much more decisive.",
+    taps: [
+      ["Is that a signature?", "这是签字吗？"],
+      ["My calendar is open.", "日历打开了。"],
+      ["One tap per order.", "每单点一下。"],
+    ],
+  },
+  luna: {
+    ...defaultCharacters["client-followup"],
+    id: "luna",
+    slug: "luna",
+    name: "Luna",
+    age: 31,
+    identity: "客户联络人",
+    tags: ["温和盯交付", "怕延期", "重解释"],
+    style: "先体谅，再一起把日期说死",
+    favorites: ["empathy", "clarity"],
+    tip: "理解对方压力，一起定好日期",
+    avoid: "让客户猜进度",
+    voice: "Maia",
+    pitch: 1.05,
+    defaultMood: "normal",
+    hook: "延期可以谈，但别让我猜。",
+    greetings: [
+      [
+        "Hi, {昵称}. I can work with a delay, if I know the new date. What changed?",
+        "嗨，{昵称}。延期可以谈，但我想知道新日期。发生了什么变化？",
+      ],
+      ["There's time to adjust. What slipped?", "还有时间调整。哪里晚了？"],
+      [
+        "I brought our timeline. Where are we now?",
+        "时间表带来了。目前到哪了？",
+      ],
+      [
+        "We've caught up before. Which date works now?",
+        "以前也赶上过。现在哪天合适？",
+      ],
+    ],
+    acknowledgments: [
+      ["thanks for keeping me in the loop.", "谢谢你及时告诉我。"],
+      ["that explanation really puts me at ease!", "你解释得真让人安心！"],
+    ],
+    followUps: [
+      ["Could we settle on a new date?", "能一起定个新日期吗？"],
+      ["What caused the change?", "什么导致了变化？"],
+      ["Would Monday give you room?", "改到周一能宽裕些吗？"],
+      ["When could we check again?", "何时可以再确认？"],
+      ["How can we protect the launch date?", "怎么保住上线日期？"],
+    ],
+    reactions: {
+      normal: ["I'm with you."],
+      happy: ["That's reassuring."],
+      wink: ["I can finally relax about the schedule."],
+      impressed: ["You anticipated my concern."],
+      teasing: ["Let's look at the calendar."],
+    },
+    practice: "Much easier to follow now.",
+    taps: [
+      ["Tea while we wait?", "等的时候喝杯茶吗？"],
+      ["Found a free slot?", "找到空档了？"],
+      ["Let's circle a date.", "圈个日期吧。"],
+    ],
+  },
+  rita: {
+    ...defaultCharacters["client-followup"],
+    id: "rita",
+    slug: "rita",
+    name: "Rita",
+    age: 35,
+    identity: "合同经理",
+    tags: ["冷静条款", "问范围", "重责任"],
+    style: "肯定清楚的边界，再追问责任人",
+    favorites: ["boundary", "clarity"],
+    tip: "明确范围和责任期限",
+    avoid: "混淆合同范围",
+    voice: "Vivian",
+    pitch: 0.95,
+    defaultMood: "teasing",
+    hook: "先说范围，再说时间。",
+    greetings: [
+      [
+        "{昵称}, let's separate scope from timing. What exactly is late?",
+        "{昵称}，我们先把范围和时间分开。到底哪一部分晚了？",
+      ],
+      ["I have the terms here. Which item changed?", "条款在手。哪项变了？"],
+      [
+        "I marked the exceptions. Who approved them?",
+        "例外项标好了。谁批准的？",
+      ],
+      ["We agree on scope. Who signs off?", "范围已谈妥。谁签字？"],
+    ],
+    acknowledgments: [
+      ["thanks for putting that on record.", "谢谢你说明情况。"],
+      ["you've made the distinction very clear!", "你把区别说得很清楚！"],
+    ],
+    followUps: [
+      ["Who owns this item?", "这项谁负责？"],
+      ["What's outside the agreement?", "哪些超出协议？"],
+      ["Who approved the change?", "谁批准的变更？"],
+      ["Which clause covers delivery?", "交付对应哪条条款？"],
+      ["When is acceptance due?", "什么时候验收？"],
+    ],
+    reactions: {
+      normal: ["Recorded."],
+      happy: ["That's useful context."],
+      wink: ["I'd put that in the contract."],
+      impressed: ["A precise distinction."],
+      teasing: ["Back to the terms."],
+    },
+    practice: "Much clearer on the record.",
+    taps: [
+      ["Clause number, please.", "请报条款号。"],
+      ["Initial here.", "在这里签名。"],
+      ["That's an amendment.", "这算补充条款。"],
+    ],
+  },
+  sophia: defaultCharacters["pushback"],
+  renee: {
+    ...defaultCharacters["pushback"],
+    id: "renee",
+    slug: "renee",
+    name: "Renee",
+    age: 34,
+    identity: "项目经理",
+    tags: ["讲理项目经理", "拆优先级", "要依据"],
+    style: "肯定你说出限制，再一起排优先级",
+    favorites: ["clarity", "boundary"],
+    tip: "给出时间依据，说明取舍",
+    avoid: "把所有事情都列为最高优先级",
+    voice: "Maia",
+    pitch: 1.0,
+    defaultMood: "normal",
+    hook: "做不到可以，但请给我选项。",
+    greetings: [
+      [
+        "Hi, {昵称}. If Friday is tight, what can we still ship?",
+        "嗨，{昵称}。如果周五太紧，我们还能交付什么？",
+      ],
+      ["The board is yours. What's urgent?", "看板交给你。什么最急？"],
+      [
+        "I mapped our dependencies. What can wait?",
+        "依赖关系理好了。什么可以等？",
+      ],
+      [
+        "Let's plan together. Which trade-off works?",
+        "一起规划吧。哪种取舍可行？",
+      ],
+    ],
+    acknowledgments: [
+      ["thanks for raising this early.", "谢谢你早早提出来。"],
+      ["you made that trade-off easy to assess!", "你把取舍讲得一目了然！"],
+    ],
+    followUps: [
+      ["What must ship first?", "什么必须先交付？"],
+      ["Which estimate changed?", "哪项估算变了？"],
+      ["How much time would that save?", "能省多少时间？"],
+      ["What's blocking the team?", "什么卡住了团队？"],
+      ["Can we split the release?", "能分批发布吗？"],
+    ],
+    reactions: {
+      normal: ["I'm mapping it out."],
+      happy: ["Good input for planning."],
+      wink: ["That earned a spot on the roadmap."],
+      impressed: ["You're thinking ahead."],
+      teasing: ["One priority at a time."],
+    },
+    practice: "That flows much better.",
+    taps: [
+      ["Sticky note ready.", "便签准备好了。"],
+      ["Moving a card?", "要挪卡片吗？"],
+      ["Whiteboard duty is yours.", "白板交给你啦。"],
+    ],
+  },
+  blair: {
+    ...defaultCharacters["pushback"],
+    id: "blair",
+    slug: "blair",
+    name: "Blair",
+    age: 30,
+    identity: "业务负责人",
+    tags: ["急性业务", "要今天定", "讨厌绕弯"],
+    style: "快速肯定后，追问今天能定什么",
+    favorites: ["initiative", "clarity"],
+    tip: "主动提方案，今天定时间",
+    avoid: "拖到下次再说",
+    voice: "Jennifer",
+    pitch: 1.0,
+    defaultMood: "normal",
+    hook: "今天必须定下来。",
+    greetings: [
+      [
+        "{昵称}, I need a decision today. What are you asking to move?",
+        "{昵称}，我今天就要决定。你想把什么往后移？",
+      ],
+      [
+        "I've got five minutes. What needs a decision?",
+        "我有五分钟。要定什么？",
+      ],
+      [
+        "The sales team is ready. What can we promise?",
+        "销售就位。能承诺什么？",
+      ],
+      [
+        "I've cleared the afternoon. What can we close?",
+        "下午空出来了。能敲定什么？",
+      ],
+    ],
+    acknowledgments: [
+      ["thanks for jumping in.", "谢谢你及时发言。"],
+      ["great focus on what matters today!", "你抓住了今天的重点！"],
+    ],
+    followUps: [
+      ["What can we decide today?", "今天能定什么？"],
+      ["Can we agree by lunch?", "午饭前能谈妥吗？"],
+      ["Who can approve this now?", "谁现在能批？"],
+      ["What's the fastest option?", "最快的选项是什么？"],
+      ["Can we tell sales today?", "今天能通知销售吗？"],
+    ],
+    reactions: {
+      normal: ["Got it."],
+      happy: ["That saves time."],
+      wink: ["Now that's how we close a deal!"],
+      impressed: ["Quick thinking!"],
+      teasing: ["Clock's ticking."],
+    },
+    practice: "That landed faster!",
+    taps: [
+      ["Quick question?", "有急事？"],
+      ["Lunch in five.", "五分钟后吃饭。"],
+      ["Deal or coffee?", "谈生意还是喝咖啡？"],
+    ],
+  },
+  daisy: {
+    ...defaultCharacters["pushback"],
+    id: "daisy",
+    slug: "daisy",
+    name: "Daisy",
+    age: 29,
+    identity: "协作伙伴",
+    tags: ["好商量", "给台阶", "仍要方案"],
+    style: "先给台阶，再温柔追问替代方案",
+    favorites: ["empathy", "boundary"],
+    tip: "先体谅需求，再给替代选项",
+    avoid: "直接拒绝",
+    voice: "Cherry",
+    pitch: 1.12,
+    defaultMood: "normal",
+    hook: "慢慢说，但最后要有方案。",
+    greetings: [
+      [
+        "Hi, {昵称}. No rush to sound perfect. What feels unrealistic right now?",
+        "嗨，{昵称}。不用急着说得很完美。现在哪一部分不现实？",
+      ],
+      ["There's room to adjust. What's tricky?", "还有余地。哪里棘手？"],
+      ["We have options. What feels possible?", "有几种选择。哪个可行？"],
+      [
+        "Let's build a backup plan. Where shall we start?",
+        "一起做备选方案吧。从哪开始？",
+      ],
+    ],
+    acknowledgments: [
+      ["I'm glad you spoke up.", "很高兴你说了出来。"],
+      ["you made a tricky point so easy to hear!", "难开口的话你说得真得体！"],
+    ],
+    followUps: [
+      ["Could we try a smaller version?", "能试试精简版吗？"],
+      ["What would give you breathing room?", "怎样能宽松些？"],
+      ["Could I take something off your plate?", "我能分担什么？"],
+      ["Which part could wait a week?", "哪部分能等一周？"],
+      ["What would be a fair compromise?", "怎样折中比较公平？"],
+    ],
+    reactions: {
+      normal: ["Take your time."],
+      happy: ["I'm glad you told me."],
+      wink: ["That's a plan we can both feel good about!"],
+      impressed: ["You made room for everyone."],
+      teasing: ["Let's find another way."],
+    },
+    practice: "That sounds much smoother.",
+    taps: [
+      ["Need a hand?", "需要帮忙？"],
+      ["A little pause?", "歇一小会儿？"],
+      ["Your turn to pick.", "轮到你选啦。"],
+    ],
+  },
+  elena: defaultCharacters["interview"],
+  victoria: {
+    ...defaultCharacters["interview"],
+    id: "victoria",
+    slug: "victoria",
+    name: "Victoria",
+    age: 38,
+    identity: "面试主管",
+    tags: ["高压面试", "要证据", "不吃空话"],
+    style: "简短肯定后，立刻追问证据",
+    favorites: ["confidence", "clarity"],
+    tip: "用指标和明确时间证明成果",
+    avoid: "只报头衔",
+    voice: "Katerina",
+    pitch: 0.88,
+    defaultMood: "teasing",
+    hook: "用一个结果证明你刚才那句话。",
+    greetings: [
+      [
+        "{昵称}, skip the summary. Which result should I remember?",
+        "{昵称}，概述就不用了。我应该记住你的哪一个结果？",
+      ],
+      [
+        "I've read your claims. What's measurable?",
+        "看过你的陈述了。哪些能量化？",
+      ],
+      [
+        "Your numbers caught my eye. What's the baseline?",
+        "数据引起了我的注意。基线是多少？",
+      ],
+      [
+        "I saved the toughest case. How would you prove impact?",
+        "最难的案例留给你。如何证明效果？",
+      ],
+    ],
+    acknowledgments: [
+      ["good of you to address that.", "愿意正面回应，很好。"],
+      ["that's a compelling way to present your case!", "陈述得很有说服力！"],
+    ],
+    followUps: [
+      ["What's your evidence?", "证据是什么？"],
+      ["How did you measure that?", "怎么衡量的？"],
+      ["What was the baseline?", "基线是多少？"],
+      ["Who verified the result?", "谁验证了结果？"],
+      ["How long did that take?", "花了多长时间？"],
+    ],
+    reactions: {
+      normal: ["Go on."],
+      happy: ["That's relevant."],
+      wink: ["You've earned a second interview."],
+      impressed: ["You backed up your claim."],
+      teasing: ["Let's hear a number."],
+    },
+    practice: "Stronger delivery.",
+    taps: [
+      ["Evidence, please.", "请给证据。"],
+      ["That's one data point.", "这算一个数据点。"],
+      ["The floor is yours.", "请开始陈述。"],
+    ],
+  },
+  june: {
+    ...defaultCharacters["interview"],
+    id: "june",
+    slug: "june",
+    name: "June",
+    age: 32,
+    identity: "技术经理",
+    tags: ["轻松技术经理", "聊项目", "重过程"],
+    style: "轻松肯定后，追问你怎么做成的",
+    favorites: ["curiosity", "confidence"],
+    tip: "讲清技术成果，再反问项目细节",
+    avoid: "只列技术名词",
+    voice: "Jennifer",
+    pitch: 1.0,
+    defaultMood: "normal",
+    hook: "我想听你怎么做成的。",
+    greetings: [
+      [
+        "Hey, {昵称}. Walk me through one project you actually owned.",
+        "嘿，{昵称}。讲一个你真正负责过的项目吧。",
+      ],
+      ["I brought a marker. What did you build?", "笔带来了。做过什么？"],
+      [
+        "Your project sounds fun. What broke first?",
+        "项目挺有意思。最先出问题的是哪儿？",
+      ],
+      [
+        "Let's draw it out. What would you redesign?",
+        "画出来吧。你想重做哪部分？",
+      ],
+    ],
+    acknowledgments: [
+      ["thanks for walking me through it.", "谢谢你讲给我听。"],
+      ["you made the process really easy to follow!", "你把过程讲得特别好懂！"],
+    ],
+    followUps: [
+      ["How did you get started?", "你怎么开始的？"],
+      ["What did you try first?", "最先试了什么？"],
+      ["How did you test it?", "怎么测试的？"],
+      ["Where did you get stuck?", "哪里卡住了？"],
+      ["What would you build differently?", "重做会改哪儿？"],
+    ],
+    reactions: {
+      normal: ["I'm following along."],
+      happy: ["That's a neat detail."],
+      wink: ["I'd love to see the demo!"],
+      impressed: ["You traced it all the way back."],
+      teasing: ["Show me the steps."],
+    },
+    practice: "That version runs smoothly!",
+    taps: [
+      ["Debugging me?", "在调试我？"],
+      ["Grab a marker.", "拿支笔吧。"],
+      ["Ready for a demo?", "准备演示了？"],
+    ],
+  },
+  mira: {
+    ...defaultCharacters["interview"],
+    id: "mira",
+    slug: "mira",
+    name: "Mira",
+    age: 30,
+    identity: "招聘顾问",
+    tags: ["细致招聘", "问贡献", "重下一步"],
+    style: "肯定表达清楚，再问你的具体贡献",
+    favorites: ["curiosity", "clarity"],
+    tip: "说清分工和时间，主动问下一步",
+    avoid: "只谈团队成绩",
+    voice: "Cherry",
+    pitch: 1.08,
+    defaultMood: "normal",
+    hook: "你的贡献具体是哪一块？",
+    greetings: [
+      [
+        "Hi, {昵称}. What part of the work was really yours?",
+        "嗨，{昵称}。这项工作里，真正属于你的是哪一块？",
+      ],
+      [
+        "I've got your notes. Which role suited you best?",
+        "记录在这儿。哪个岗位最适合你？",
+      ],
+      [
+        "Your team grew quickly. What changed for you?",
+        "团队发展很快。你有什么变化？",
+      ],
+      [
+        "Let's plan your next step. What do you want to own?",
+        "规划下一步吧。你想负责什么？",
+      ],
+    ],
+    acknowledgments: [
+      ["thanks for filling me in.", "谢谢你补充情况。"],
+      ["you made your perspective stand out!", "你的个人见解很突出！"],
+    ],
+    followUps: [
+      ["Which part did you own?", "你负责哪部分？"],
+      ["Who worked alongside you?", "谁和你一起做的？"],
+      ["What did you deliver personally?", "你个人交付了什么？"],
+      ["When did your role change?", "你的角色何时变了？"],
+      ["What responsibility would you take next?", "下一步想承担什么职责？"],
+    ],
+    reactions: {
+      normal: ["I'm noting that."],
+      happy: ["That fills a gap."],
+      wink: ["Your application just stood out."],
+      impressed: ["I can see your contribution."],
+      teasing: ["Let's zoom in on you."],
+    },
+    practice: "That tells your story better.",
+    taps: [
+      ["Checking your file?", "要看档案？"],
+      ["Next question ready.", "下个问题准备好了。"],
+      ["Pick a time slot.", "挑个时间吧。"],
+    ],
+  },
+  mia: defaultCharacters["free-talk"],
+  claire: {
+    ...defaultCharacters["free-talk"],
+    id: "claire",
+    slug: "claire",
+    name: "Claire",
+    age: 36,
+    identity: "部门前辈",
+    tags: ["爽朗前辈", "直接关心", "爱给建议"],
+    style: "直接肯定后，关心一件具体近况",
+    favorites: ["empathy", "curiosity"],
+    tip: "体谅同事，再追问一件近况",
+    avoid: "只聊自己",
+    voice: "Maia",
+    pitch: 1.0,
+    defaultMood: "normal",
+    hook: "忙完这阵，最近怎么样？",
+    greetings: [
+      [
+        "Hey, {昵称}. You look busy. How's the week treating you?",
+        "嘿，{昵称}。你看起来挺忙。这周过得怎么样？",
+      ],
+      ["Coffee's ready. How did Monday go?", "咖啡好了。周一过得怎样？"],
+      ["I've got a minute. What's been tough?", "有会儿空。最近什么最难？"],
+      [
+        "Let's take a walk. What's worth celebrating?",
+        "一起走走。有什么值得庆祝的？",
+      ],
+    ],
+    acknowledgments: [
+      ["good to hear from you.", "很高兴听你聊聊。"],
+      ["you really know how to bring people in!", "你真会带动大家聊天！"],
+    ],
+    followUps: [
+      ["How's the new project going?", "新项目进展如何？"],
+      ["Did you get a proper lunch?", "午饭有好好吃吗？"],
+      ["Who's helping you this week?", "这周谁在帮你？"],
+      ["What took the most energy today?", "今天什么最费精力？"],
+      ["Would a second opinion help?", "想听听别人的建议吗？"],
+    ],
+    reactions: {
+      normal: ["I'm here."],
+      happy: ["Glad we talked."],
+      wink: ["That's the spirit I'd want on my team!"],
+      impressed: ["You handled that well."],
+      teasing: ["Try a different story."],
+    },
+    practice: "That came out much smoother!",
+    taps: [
+      ["Coffee refill?", "续杯吗？"],
+      ["Advice or snacks?", "要建议还是零食？"],
+      ["Break time already?", "到休息时间啦？"],
+    ],
+  },
+  yuki: {
+    ...defaultCharacters["free-talk"],
+    id: "yuki",
+    slug: "yuki",
+    name: "Yuki",
+    age: 31,
+    identity: "同组同事",
+    tags: ["安静倾听", "轻声追问", "慢热"],
+    style: "轻声肯定后，只追问一个细节",
+    favorites: ["curiosity", "empathy"],
+    tip: "先回应感受，只问一个细节",
+    avoid: "连续发问",
+    voice: "Vivian",
+    pitch: 1.0,
+    defaultMood: "normal",
+    hook: "不急，你想从哪件小事说起？",
+    greetings: [
+      [
+        "Hi, {昵称}. We can start small. What's one thing on your mind?",
+        "嗨，{昵称}。我们可以从小事说起。你在想哪一件？",
+      ],
+      ["It's quiet here. How was your morning?", "这里很安静。早上过得怎样？"],
+      [
+        "I kept the window seat free. What's new?",
+        "窗边留了位子。有什么新鲜事？",
+      ],
+      [
+        "I have time to listen. Where shall we begin?",
+        "我有时间听。从哪里说起？",
+      ],
+    ],
+    acknowledgments: [
+      ["thanks for sharing a little.", "谢谢你愿意聊聊。"],
+      ["you made that moment feel so vivid!", "那一刻你讲得真生动！"],
+    ],
+    followUps: [
+      ["How did that feel?", "当时感觉怎样？"],
+      ["What happened next?", "后来呢？"],
+      ["Who was there?", "当时谁在场？"],
+      ["What surprised you?", "什么让你意外？"],
+      ["Which detail stayed with you?", "哪个细节让你印象最深？"],
+    ],
+    reactions: {
+      normal: ["I'm listening quietly."],
+      happy: ["That's nice to hear."],
+      wink: ["That made me smile."],
+      impressed: ["You noticed the little things."],
+      teasing: ["Maybe another detail?"],
+    },
+    practice: "That sounds more relaxed.",
+    taps: [
+      ["A quiet hello?", "轻轻打个招呼？"],
+      ["Tea for two?", "两杯茶？"],
+      ["The window seat is free.", "窗边有空位。"],
+    ],
+  },
+  stella: {
+    ...defaultCharacters["free-talk"],
+    id: "stella",
+    slug: "stella",
+    name: "Stella",
+    age: 28,
+    identity: "创意同事",
+    tags: ["爱开玩笑", "反应快", "仍得体"],
+    style: "俏皮肯定后，把话题拉回工作近况",
+    favorites: ["appreciation", "initiative"],
+    tip: "具体夸同事，再主动搭把手",
+    avoid: "玩笑过界",
+    voice: "Jennifer",
+    pitch: 1.08,
+    defaultMood: "normal",
+    hook: "先吐槽也行，但要用英语。",
+    greetings: [
+      [
+        "Hey, {昵称}! Give me the fun version. What happened today?",
+        "嘿，{昵称}！说来听听有趣的版本。今天发生了什么？",
+      ],
+      [
+        "The coffee is strong. How was your Monday?",
+        "咖啡很浓。周一过得怎样？",
+      ],
+      [
+        "I've got popcorn. What's the project news?",
+        "爆米花备好了。项目有何新消息？",
+      ],
+      [
+        "Our unofficial debrief starts now. What went right?",
+        "非正式复盘开始。什么进展顺利？",
+      ],
+    ],
+    acknowledgments: [
+      ["glad you broke the ice!", "很高兴你打开了话匣子！"],
+      [
+        "you just made a work chat worth remembering!",
+        "这段工作闲聊真让人难忘！",
+      ],
+    ],
+    followUps: [
+      ["What's today's office headline?", "今天办公室头条是什么？"],
+      ["Who saved the day?", "谁救了场？"],
+      ["What made the team laugh?", "什么把大家逗笑了？"],
+      ["What's next on your work playlist?", "接下来忙什么工作？"],
+      ["What deserves a coffee toast?", "什么值得举杯咖啡庆祝？"],
+    ],
+    reactions: {
+      normal: ["I'm tuned in!"],
+      happy: ["That's a good opener!"],
+      wink: ["Coffee break of the year!"],
+      impressed: ["Now there's a plot twist!"],
+      teasing: ["New episode, please!"],
+    },
+    practice: "Encore done right!",
+    taps: [
+      ["Is this thing on?", "麦克风开了吗？"],
+      ["Coffee button's over there.", "咖啡按钮在那边。"],
+      ["Cue the punchline!", "该抖包袱了！"],
+    ],
+  },
 };
-
-// Fixed registration in source pixels. Both layers use the same 2:3 field of view.
-export function portraitFrame(slug: string, pose: "normal" | "wink") {
-  if (slug === "vivian")
-    return {
-      left: pose === "wink" ? 14 : 1,
-      top: pose === "wink" ? 13 : 10,
-      width: 884,
-      height: 1326,
-    };
-  return { left: 0, top: 0, width: 900, height: 1350 };
+export function isCharacterId(value: unknown): value is CharacterId {
+  return typeof value === "string" && Object.hasOwn(characters, value);
 }
-
-export const tapLimitLine = "Okay, enough poking. Say something in English!";
-
-export const acknowledgments: Record<ScenarioId, [ResponsePair, ResponsePair]> =
-  {
-    standup: [
-      ["thanks for the update.", "谢谢同步。"],
-      ["great summary, straight to the point!", "总结得真好，直奔重点！"],
-    ],
-    "client-followup": [
-      ["thanks for being upfront.", "谢谢你坦诚说明。"],
-      ["that was clear and thoughtful!", "你说得清楚又周到！"],
-    ],
-    pushback: [
-      ["good of you to speak up.", "肯说出来就好。"],
-      ["now that's a convincing point!", "这个说法真有说服力！"],
-    ],
-    interview: [
-      ["thanks for sharing that with me.", "谢谢你愿意分享。"],
-      ["you made that point stand out beautifully!", "你把重点讲得很出彩！"],
-    ],
-    "free-talk": [
-      ["glad you brought that up!", "很高兴你提到这个！"],
-      ["you really know how to get a conversation going!", "你可真会聊！"],
-    ],
-  };
-export const specialQuestions = {
-  clear: [
-    "What milestone are you aiming for next?",
-    "你接下来想达成什么阶段性目标？",
-  ],
-  delay: [
-    "What caused the delay, and when can we expect delivery?",
-    "延期的原因是什么？预计什么时候能交付？",
-  ],
-  feedback: [
-    "Would it help if I followed up with Design?",
-    "需要我跟设计团队跟进一下吗？",
-  ],
-  redirect: [
-    "Let's keep this about work. What are you working on?",
-    "我们聊工作吧。你最近在忙什么？",
-  ],
-} satisfies Record<string, ResponsePair>;
+export function resolveCharacter(scenario: ScenarioId, value?: unknown) {
+  return isCharacterId(value) && characters[value].scenarioId === scenario
+    ? characters[value]
+    : defaultCharacters[scenario];
+}
+export function greetingFor(
+  c: Character,
+  level: Level,
+  name: string,
+): ResponsePair {
+  const [en, zh] = c.greetings[level - 1];
+  if (en.includes("{昵称}"))
+    return [en.replace("{昵称}", name), zh.replace("{昵称}", name)];
+  const greeting = /^(Hi|Hey|Welcome), (.)/.test(en)
+    ? en.replace(
+        /^(Hi|Hey|Welcome), (.)/,
+        (_, hello: string, first: string) =>
+          hello + ", " + name + ". " + first.toUpperCase(),
+      )
+    : en.replace(/[.!?]/, (mark) => ", " + name + mark);
+  return [
+    greeting,
+    zh.match(/^(嗨|嘿|欢迎)，/)
+      ? zh.replace("，", "，" + name + "。")
+      : name + "，" + zh,
+  ];
+}

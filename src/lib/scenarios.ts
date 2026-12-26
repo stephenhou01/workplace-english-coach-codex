@@ -1,6 +1,6 @@
 import type { Scenario } from "./types";
 
-import { characters } from "./characters";
+import { defaultCharacters as characters } from "./characters";
 const definitions: Pick<Scenario, "id" | "title" | "role" | "description">[] = [
   {
     id: "standup",
@@ -37,5 +37,12 @@ const definitions: Pick<Scenario, "id" | "title" | "role" | "description">[] = [
 export const scenarios: Scenario[] = definitions.map((s) => {
   const { scenarioName: name, greetings, samples } = characters[s.id];
   const [opening, hint] = greetings[0];
-  return { ...s, name, opening, hint, samples };
+  return {
+    ...s,
+    defaultCharacter: characters[s.id].slug,
+    name,
+    opening,
+    hint,
+    samples,
+  };
 });

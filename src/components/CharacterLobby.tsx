@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { ArrowRight, Check, MessagesSquare, CalendarDays } from "lucide-react";
-import { characters } from "@/lib/characters";
+import { defaultCharacters as characters } from "@/lib/characters";
 import { level, stages } from "@/lib/affinity";
 import { localDate } from "@/lib/progress";
 import type { Character, Progress, ScenarioId, Mode } from "@/lib/types";

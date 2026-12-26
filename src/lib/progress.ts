@@ -1,4 +1,4 @@
-import { characters } from "./characters";
+import { defaultCharacters as characters } from "./characters";
 import { feedback, filled, integer, record } from "./validation";
 import type { Progress, ScenarioId, Turn, Feedback } from "./types";
 const key = "wec.progress.v3";

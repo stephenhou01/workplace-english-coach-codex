@@ -1,4 +1,4 @@
-import { characters } from "./characters";
+import { resolveCharacter } from "./characters";
 import type {
   AffinityReason,
   Emotion,
@@ -97,6 +97,7 @@ function valid(text: string) {
 }
 interface Attempt {
   scenarioId: ScenarioId;
+  characterId?: string;
   userText: string;
   history?: Message[];
   inputSource?: InputSource;
@@ -111,6 +112,7 @@ export const praise =
   /\b(perfect|flawless|great grammar|excellent english|like a native)\b|完美|毫无错误/i;
 export function score({
   scenarioId,
+  characterId,
   userText,
   history = [],
   inputSource = "text",
@@ -129,7 +131,7 @@ export function score({
   | "affinity_delta"
   | "affinity_reasons"
 > {
-  const character = characters[scenarioId];
+  const character = resolveCharacter(scenarioId, characterId);
   const users = history.filter((m) => m.role === "user");
   const normalized = normalize(userText);
   const invalid = !valid(userText);
@@ -169,9 +171,7 @@ export function score({
         ? "impressed"
         : is_natural || emotion_tags.length
           ? "happy"
-          : scenarioId === "pushback"
-            ? "teasing"
-            : "normal";
+          : character.defaultMood;
   const main = labels[emotion_tags[0]];
   const reasons: AffinityReason[] = [];
   let delta = 0;
