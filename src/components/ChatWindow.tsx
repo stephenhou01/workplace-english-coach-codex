@@ -1,4 +1,11 @@
-import { useState, useLayoutEffect, useEffect, useRef } from "react";
+import { Avatar } from "./Portrait";
+import {
+  useEffectEvent,
+  useState,
+  useLayoutEffect,
+  useEffect,
+  useRef,
+} from "react";
 import { ChevronLeft } from "lucide-react";
 import type { Character, Turn, Mode, InputSource } from "@/lib/types";
 import { level } from "@/lib/affinity";
@@ -42,11 +49,15 @@ export default function ChatWindow({
   const [compact, shrink] = useState(false);
   const speech = useSpeech(mode, rate, c.voice, c.pitch);
   const last = turns.at(-1);
-  const before = useRef(level(xp));
+  useEffect(() => {
+    if (focus) react(undefined);
+  }, [focus]);
+  const lv = level(xp);
+  const before = useRef({ lv, focus });
   const [celebrate, setCelebrate] = useState(false);
   useEffect(() => {
-    const increased = level(xp) > before.current;
-    before.current = level(xp);
+    const increased = !before.current.focus && lv > before.current.lv;
+    before.current = { lv, focus };
     if (!increased || focus || !last?.appliedAffinity) {
       setCelebrate(false);
       return;
@@ -54,7 +65,7 @@ export default function ChatWindow({
     setCelebrate(true);
     const timer = setTimeout(() => setCelebrate(false), 2500);
     return () => clearTimeout(timer);
-  }, [level(xp), focus]);
+  }, [lv, focus]);
   const previous = useRef(last);
   const attempt = useRef("");
   const [greeting] = useState(c.greetings[level(xp) - 1]);
@@ -75,6 +86,12 @@ export default function ChatWindow({
       viewport?.removeEventListener("scroll", resize);
     };
   }, []);
+  const respond = useEffectEvent((turn: Turn) => {
+    if (!focus && !pending) react(turn);
+  });
+  const autoplay = useEffectEvent((text: string) => {
+    if (auto && !pending) speech.play(text);
+  });
   useLayoutEffect(() => {
     if (!last || last === previous.current || !last.feedback) return;
     previous.current = last;
@@ -84,10 +101,10 @@ export default function ChatWindow({
       !!attempt.current &&
         !f.affinity_reasons.some((r) => r.code === "practice"),
     );
-    const a = setTimeout(() => react(last), 150);
+    const a = setTimeout(() => respond(last), 150);
     const b = setTimeout(() => {
       hide("");
-      if (auto) speech.play(f.reply_en);
+      autoplay(f.reply_en);
     }, 450);
     return () => {
       clearTimeout(a);
@@ -117,11 +134,7 @@ export default function ChatWindow({
           <div>
             {compact && !focus && (
               <>
-                <img
-                  className="avatar"
-                  src={"/characters/" + c.slug + "-avatar.webp"}
-                  alt=""
-                />
+                <Avatar c={c} />
                 {xp}
               </>
             )}
@@ -153,7 +166,14 @@ export default function ChatWindow({
         {miss && !safe && (
           <div className="miss">
             差一点，再听一遍？
-            <button onClick={() => practice(attempt.current)}>再试一次</button>
+            <button
+              onClick={() => {
+                missed(false);
+                practice(attempt.current);
+              }}
+            >
+              再试一次
+            </button>
           </div>
         )}
         <BottomControlBar
@@ -168,7 +188,9 @@ export default function ChatWindow({
             send({
               text,
               source,
-              id: crypto.randomUUID(),
+              id:
+                crypto.randomUUID?.() ??
+                crypto.getRandomValues(new Uint32Array(4)).join("-"),
               at: Date.now(),
               appliedAffinity: 0,
               practiceTarget: target || undefined,

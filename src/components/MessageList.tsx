@@ -1,3 +1,4 @@
+import { Avatar } from "./Portrait";
 import { useLayoutEffect, useRef, useState } from "react";
 import { CircleAlert, UserRound } from "lucide-react";
 import type { Character, Turn } from "@/lib/types";
@@ -39,11 +40,11 @@ export default function MessageList({
   function reply(en: string, zh: string) {
     return (
       <div className="reply">
-        <img
-          className="avatar"
-          src={focus ? "/coach.svg" : "/characters/" + c.slug + "-avatar.webp"}
-          alt=""
-        />
+        {focus ? (
+          <img className="avatar" src="/coach.svg" alt="" />
+        ) : (
+          <Avatar c={c} />
+        )}
         <div className="bubble">
           {en}
           <small>{zh}</small>

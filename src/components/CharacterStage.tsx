@@ -124,6 +124,11 @@ export default function CharacterStage({
         <div className="levelup">
           Lv.{lv} · {stages[lv - 1]}
           <small>下次见面会有新的问候</small>
+          {!!turn?.appliedAffinity && (
+            <b>
+              {reason?.label} +{turn.appliedAffinity}
+            </b>
+          )}
         </div>
       )}
     </aside>

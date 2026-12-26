@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test:api": "node scripts/test-api.mjs",
     "check:assets": "node scripts/check-assets.mjs",
-    "test:ui": "node -e \"console.log('UI tests pending Round 2')\"",
+    "test:ui": "node scripts/test-ui.mjs",
     "verify": "npm run typecheck && npm run build && npm run check:assets && npm run test:api && npm run test:ui"
   },
   "dependencies": {

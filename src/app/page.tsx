@@ -50,12 +50,19 @@ export default function Home() {
     }
     sync();
     window.addEventListener("popstate", sync);
+    function onStorage(e: StorageEvent) {
+      if (e.key === "wec.progress.v3" && readProgress().adult === false) sync();
+    }
+    window.addEventListener("storage", onStorage);
     fetch("/api/status")
       .then((r) => r.json())
       .then((d) => setMode(d.mode === "live" ? "live" : "demo"))
       .catch(() => {});
 
-    return () => window.removeEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener("popstate", sync);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
   if (!progress) return null;
   const p = progress;

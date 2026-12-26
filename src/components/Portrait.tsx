@@ -46,3 +46,19 @@ export default function Portrait({ c, wink }: { c: Character; wink: boolean }) {
     </span>
   );
 }
+
+export function Avatar({ c }: { c: Character }) {
+  const [failed, fail] = useState(false);
+  return failed ? (
+    <span className="avatar" style={{ background: c.color, color: "white" }}>
+      <UserRound size={22} />
+    </span>
+  ) : (
+    <img
+      className="avatar"
+      src={"/characters/" + c.slug + "-avatar.webp"}
+      alt=""
+      onError={() => fail(true)}
+    />
+  );
+}

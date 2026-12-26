@@ -4,16 +4,18 @@ import { characters } from "@/lib/characters";
 import { level, stages } from "@/lib/affinity";
 import { localDate } from "@/lib/progress";
 import type { Character, Progress, ScenarioId, Mode } from "@/lib/types";
-import Portrait from "./Portrait";
+import Portrait, { Avatar } from "./Portrait";
 const roster = Object.values(characters);
 function Profile({
   c,
   xp,
   choose,
+  selected,
 }: {
   c: Character;
   xp: number;
   choose: () => void;
+  selected: boolean;
 }) {
   const [wink, blink] = useState(false);
   const timer = useRef<number>(undefined);
@@ -23,9 +25,9 @@ function Profile({
     timer.current = window.setTimeout(() => blink(false), ms);
   }
   useEffect(() => {
-    if (matchMedia("(max-width:799px)").matches) flash(400);
+    if (selected && matchMedia("(max-width:799px)").matches) flash(400);
     return () => clearTimeout(timer.current);
-  }, []);
+  }, [selected]);
   const lv = level(xp);
   return (
     <button
@@ -52,11 +54,7 @@ function Profile({
         <span className="hook">{c.hook}</span>
         <span className="guide">攻略 · {c.tip}</span>
         <span className="desktopAction">
-          <img
-            className="avatar"
-            src={"/characters/" + c.slug + "-avatar.webp"}
-            alt=""
-          />
+          <Avatar c={c} />
           和她聊聊 <ArrowRight size={17} />
         </span>
       </span>
@@ -126,6 +124,7 @@ export default function CharacterLobby({
               >
                 <Profile
                   c={c}
+                  selected={selected === c.scenarioId}
                   xp={p.characters[c.scenarioId]?.xp ?? 0}
                   choose={() => enter(c.scenarioId)}
                 />
@@ -139,7 +138,7 @@ export default function CharacterLobby({
                 aria-pressed={selected === c.scenarioId}
                 onClick={() => select(c.scenarioId)}
               >
-                <img src={"/characters/" + c.slug + "-avatar.webp"} alt="" />
+                <Avatar c={c} />
                 {c.name}
                 {selected === c.scenarioId && <Check size={15} />}
               </button>

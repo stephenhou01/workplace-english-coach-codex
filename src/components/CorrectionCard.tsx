@@ -1,18 +1,40 @@
+import { useMemo } from "react";
 import type { Feedback } from "@/lib/types";
 import { normalize } from "@/lib/affinity";
 import { Speak } from "./speech";
 import { Repeat2, ChevronDown } from "lucide-react";
 
 function highlight(original: string, corrected: string) {
+  // Align matching words in order so an insertion cannot consume a later match.
   const words = original.split(/\s+/);
-  let cursor = 0;
-  return corrected.split(/(\s+)/).map((word, i) => {
-    if (!word.trim()) return word;
-    const index = words.indexOf(word, cursor);
-    if (index < 0) return <mark key={i}>{word}</mark>;
-    cursor = index + 1;
-    return word;
-  });
+  const tokens = corrected.split(/(\s+)/);
+  const edits = tokens.filter((w) => w.trim());
+  const lengths = Array.from(
+    { length: words.length + 1 },
+    () => new Uint16Array(edits.length + 1),
+  );
+  for (let i = 1; i <= words.length; i++) {
+    for (let j = 1; j <= edits.length; j++) {
+      lengths[i][j] =
+        words[i - 1] === edits[j - 1]
+          ? 1 + lengths[i - 1][j - 1]
+          : Math.max(lengths[i - 1][j], lengths[i][j - 1]);
+    }
+  }
+  const same = new Set<number>();
+  let i = words.length,
+    j = edits.length;
+  while (i && j) {
+    if (words[i - 1] === edits[j - 1]) {
+      same.add(--j);
+      i--;
+    } else if (lengths[i - 1][j] >= lengths[i][j - 1]) i--;
+    else j--;
+  }
+  let index = 0;
+  return tokens.map((word, k) =>
+    !word.trim() || same.has(index++) ? word : <mark key={k}>{word}</mark>,
+  );
 }
 export default function CorrectionCard({
   text,
@@ -30,6 +52,10 @@ export default function CorrectionCard({
   const changed =
     !f.is_natural && normalize(text) !== normalize(f.corrected_en);
   const line = changed ? f.corrected_en : f.better_expressions[0].text;
+  const displayed = useMemo(
+    () => (changed ? highlight(text, line) : line),
+    [text, line, changed],
+  );
   return (
     <section className="correction">
       <strong
@@ -41,7 +67,7 @@ export default function CorrectionCard({
             ? "帮你改好了 · " + f.grammar_notes.length + " 处"
             : "没发现明显错误，看看更地道的说法"}
       </strong>
-      <p>{changed ? highlight(text, line) : line}</p>
+      <p>{displayed}</p>
       <div className="actions">
         <Speak label text={line} />
         <button onClick={() => practice(line)}>
@@ -60,7 +86,7 @@ export default function CorrectionCard({
           {changed && (
             <>
               <b>语法修正</b>
-              <p>{highlight(text, f.corrected_en)}</p>
+              <p>{displayed}</p>
             </>
           )}
           <b>中文点拨</b>

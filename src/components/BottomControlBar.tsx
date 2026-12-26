@@ -161,7 +161,7 @@ export default function BottomControlBar({
             onClick={microphone}
             disabled={locked && !recording}
           >
-            <span className={recording ? "mic live" : "mic"}>
+            <span>
               {recording ? <Square fill="white" /> : <Mic size={21} />}
             </span>
             {recording ? (
@@ -185,7 +185,7 @@ export default function BottomControlBar({
           </button>
           {phase === "starting" && (
             <button
-              className="keyboard"
+              aria-label="取消录音"
               onClick={() => {
                 session.current?.close();
                 setPhase("idle");
@@ -206,7 +206,7 @@ export default function BottomControlBar({
             >
               <Lightbulb />
             </button>
-          )}{" "}
+          )}
         </div>
       )}
     </footer>
