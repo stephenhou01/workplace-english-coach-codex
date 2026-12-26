@@ -122,6 +122,7 @@ export function score({
   Feedback,
   | keyof Emotion
   | "emotion_score"
+  | "highlight"
   | "mood"
   | "affinity_delta"
   | "affinity_reasons"
@@ -155,9 +156,11 @@ export function score({
   const emotion_score = invalid
     ? 0
     : 1 + emotion_tags.length + Number(favorite);
+  const highlight =
+    !blocked && inputSource !== "sample" && (practice || is_natural);
   const mood: Mood = blocked
     ? "teasing"
-    : practice || (is_natural && favorite)
+    : highlight || practice || (is_natural && favorite)
       ? "wink"
       : is_natural &&
           (emotion_tags.length >= 2 || normalized.split(" ").length >= 12)
@@ -180,14 +183,17 @@ export function score({
     if (main) add("emotion", main[0], emotion_score - 1);
     if (inputSource === "voice") add("voice", "真的说出来了", 2);
     if (practice) add("practice", "跟读成功", 3);
-    const cap = inputSource === "sample" ? 4 : 12;
+    if (highlight && delta < 10) add("highlight", "高光表现", 10 - delta);
+    const cap = inputSource === "sample" ? 4 : highlight ? 14 : 12;
     if (delta > cap) add("cap", "上限调整", cap - delta);
   }
   const lines = character.reactions[mood];
   const localComment =
     blocked ||
-    (practice
-      ? "改过来了，这遍顺多了"
+    (highlight
+      ? practice
+        ? "这遍顺多了，她眼睛都亮了"
+        : "这句又自然又得体，她被你打动了"
       : (main?.[1] ??
         (is_natural
           ? "说得很自然，再加点人情味就更好"
@@ -200,12 +206,15 @@ export function score({
       ? model
       : local;
   return {
+    highlight,
     affinity_delta: delta,
     affinity_reasons: reasons,
     mood,
     emotion_score,
     emotion_tags,
-    emotion_comment: choose(modelEmotion?.emotion_comment, localComment),
+    emotion_comment: highlight
+      ? localComment
+      : choose(modelEmotion?.emotion_comment, localComment),
     character_reaction_en: choose(
       modelEmotion?.character_reaction_en,
       localReaction,
@@ -218,6 +227,7 @@ export function safetyScore(): Omit<
   keyof import("./types").Learning
 > {
   return {
+    highlight: false,
     affinity_delta: 0,
     affinity_reasons: [],
     emotion_tags: [],

@@ -13,10 +13,12 @@ export function check(r) {
         ["更专业", "更委婉", "更简洁"].includes(item.tone),
     );
   assert.ok(!("off_topic" in r));
+  assert.equal(typeof r.highlight, "boolean");
+  if (r.highlight) assert.equal(r.mood, "wink");
   assert.ok(
     Number.isInteger(r.affinity_delta) &&
       r.affinity_delta >= 0 &&
-      r.affinity_delta <= 12,
+      r.affinity_delta <= (r.highlight ? 14 : 12),
   );
   assert.equal(
     r.affinity_delta,
@@ -24,9 +26,15 @@ export function check(r) {
   );
   for (const item of r.affinity_reasons) {
     assert.ok(
-      ["speak", "natural", "emotion", "voice", "practice", "cap"].includes(
-        item.code,
-      ),
+      [
+        "speak",
+        "natural",
+        "emotion",
+        "voice",
+        "practice",
+        "highlight",
+        "cap",
+      ].includes(item.code),
     );
     assert.ok(Number.isInteger(item.points) && item.label);
   }

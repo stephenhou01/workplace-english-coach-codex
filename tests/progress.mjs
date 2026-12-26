@@ -52,7 +52,7 @@ test("daily cap, deduplication across reloads, focus and local storage failures"
   assert.equal(p.characters.standup.turns.length, 20);
   assert.equal(
     applyTurn(p, "standup", turn, "2026-01-02").characters.standup.xp,
-    66,
+    70,
   );
   for (const change of [{ adult: false }, { focusMode: true }])
     assert.equal(

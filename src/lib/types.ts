@@ -65,6 +65,7 @@ export const reasonCodes = [
   "emotion",
   "voice",
   "practice",
+  "highlight",
   "cap",
 ] as const;
 export interface AffinityReason {
@@ -78,6 +79,7 @@ export interface Emotion {
   character_reaction_en: string;
 }
 export interface Feedback extends Learning, Emotion {
+  highlight: boolean;
   affinity_delta: number;
   affinity_reasons: AffinityReason[];
   mood: Mood;
