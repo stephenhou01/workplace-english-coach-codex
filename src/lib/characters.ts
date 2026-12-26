@@ -407,3 +407,15 @@ export const followUps: Record<ScenarioId, ResponsePair[]> = {
     ["Oh, who else was there?", "哦，还有谁在场？"],
   ],
 };
+
+// Fixed registration in source pixels. Both layers use the same 2:3 field of view.
+export function portraitFrame(slug: string, pose: "normal" | "wink") {
+  if (slug === "vivian")
+    return {
+      left: pose === "wink" ? 14 : 1,
+      top: pose === "wink" ? 13 : 10,
+      width: 884,
+      height: 1326,
+    };
+  return { left: 0, top: 0, width: 900, height: 1350 };
+}

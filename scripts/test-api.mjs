@@ -1,3 +1,4 @@
+import "./compile-lib.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -60,26 +61,6 @@ async function suite(files, mockUrl = "") {
   }
 }
 
-const [compiled] = await once(
-  run(
-    [
-      "node_modules/typescript/bin/tsc",
-      "--ignoreConfig",
-      "--module",
-      "commonjs",
-      "--target",
-      "es2022",
-      "--skipLibCheck",
-      "--outDir",
-      "test-results/lib",
-      "src/lib/progress.ts",
-      "src/lib/demo-coach.ts",
-    ],
-    process.env,
-  ),
-  "exit",
-);
-if (compiled !== 0) throw Error("Unit test compilation failed");
 await suite([
   "tests/demo.mjs",
   "tests/affinity.mjs",
