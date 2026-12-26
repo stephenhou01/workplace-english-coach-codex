@@ -7,7 +7,8 @@ import { level } from "@/lib/affinity";
 import type { Mode, CharacterId, Progress } from "@/lib/types";
 
 import PlayerProfile from "@/components/PlayerProfile";
-import CharacterLobby from "@/components/CharacterLobby";
+import { scenarios } from "@/lib/scenarios";
+import CharacterLobby, { type LobbyView } from "@/components/CharacterLobby";
 import ConsentSheet from "@/components/ConsentSheet";
 import MoreMenu from "@/components/MoreMenu";
 import BreakReminder from "@/components/BreakReminder";
@@ -20,11 +21,23 @@ import {
   localDate,
 } from "@/lib/progress";
 
+// Both direct links and gallery picks need the same two Back destinations.
+function pushChat(id: CharacterId) {
+  const view = characters[id].scenarioId;
+  if (history.state?.lobby) history.replaceState({ lobby: view }, "", "/");
+  else {
+    if (location.search) history.replaceState(null, "", "/");
+    history.pushState({ lobby: view }, "", "/");
+  }
+  history.pushState({ fromLobby: true }, "", "/?with=" + id);
+}
+
 export default function Home() {
   const [active, select] = useState<CharacterId>();
   const [progress, setProgress] = useState<Progress>();
   const current = useRef<Progress>(undefined);
-  const [consent, ask] = useState<CharacterId>();
+  const [view, setView] = useState<LobbyView>();
+  const [consent, ask] = useState<CharacterId | "profile">();
   const [editing, edit] = useState(false);
   const [reset, bump] = useState(0);
   const [rate, setRate] = useState(1);
@@ -46,6 +59,15 @@ export default function Home() {
       setProgress(p);
       const slug = new URLSearchParams(location.search).get("with");
       const id = isCharacterId(slug) ? slug : undefined;
+      if (id && !history.state?.fromLobby) pushChat(id);
+      const lobby = history.state?.lobby;
+      setView(
+        slug !== null
+          ? undefined
+          : lobby === "gallery"
+            ? lobby
+            : scenarios.find((s) => s.id === lobby)?.id,
+      );
       edit(false);
       ask(p.adult === null ? id : undefined);
       select(p.adult === null ? undefined : id);
@@ -56,7 +78,8 @@ export default function Home() {
           lastScenario: characters[id].scenarioId,
         });
     }
-    sync();
+    // Let App Router install its history handlers before creating direct-link entries.
+    queueMicrotask(sync);
     window.addEventListener("popstate", sync);
     function onStorage(e: StorageEvent) {
       if (e.key === progressKey && readProgress().adult === false) sync();
@@ -76,9 +99,7 @@ export default function Home() {
   const p = progress;
   function enter(id: CharacterId, adult = p.adult, profile = p) {
     if (adult === null) return ask(id);
-    if (new URLSearchParams(location.search).has("with"))
-      history.replaceState(null, "", "/");
-    history.pushState({ fromLobby: true }, "", "/?with=" + characters[id].slug);
+    if (new URLSearchParams(location.search).get("with") !== id) pushChat(id);
     save({
       ...profile,
       adult,
@@ -92,9 +113,12 @@ export default function Home() {
   function back() {
     edit(false);
     ask(undefined);
-    select(undefined);
     if (history.state?.fromLobby) history.back();
-    else history.replaceState(null, "", "/");
+  }
+  function browse(next: NonNullable<LobbyView>) {
+    if (view) history.replaceState({ lobby: next }, "", "/");
+    else history.pushState({ lobby: next }, "", "/");
+    setView(next);
   }
   function toggle() {
     if (p.adult) save({ ...p, focusMode: !p.focusMode });
@@ -110,8 +134,11 @@ export default function Home() {
       save={(value) => {
         edit(false);
         const next = { ...p, ...value };
-        if (consent) enter(consent, true, next);
-        else save(next);
+        if (consent && consent !== "profile") enter(consent, true, next);
+        else {
+          ask(undefined);
+          save({ ...next, adult: true });
+        }
       }}
     />
   );
@@ -121,7 +148,10 @@ export default function Home() {
         {reminder}
         {profile}
         <CharacterLobby
-          edit={() => edit(true)}
+          view={view}
+          browse={browse}
+          back={() => history.back()}
+          edit={() => (p.adult ? edit(true) : ask("profile"))}
           progress={p}
           mode={mode}
           enter={enter}
@@ -130,7 +160,13 @@ export default function Home() {
         {consent && !editing && (
           <ConsentSheet
             close={back}
-            accept={(adult) => (adult ? edit(true) : enter(consent, false))}
+            accept={(adult) => {
+              if (adult) edit(true);
+              else if (consent === "profile") {
+                ask(undefined);
+                save({ ...p, adult: false, focusMode: true });
+              } else enter(consent, false);
+            }}
           />
         )}
       </>

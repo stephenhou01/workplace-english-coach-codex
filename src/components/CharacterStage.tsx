@@ -13,12 +13,14 @@ const durations = {
   teasing: 1200,
 };
 export default function CharacterStage({
+  playerName,
   c,
   turn,
   xp,
   celebrate,
   capped,
 }: {
+  playerName: string;
   c: Character;
   turn?: Turn;
   xp: number;
@@ -50,7 +52,7 @@ export default function CharacterStage({
     say(undefined);
     if (f) {
       received.current = true;
-      pose(f.mood);
+      pose(f.mood, f.highlight ? 2200 : durations[f.mood]);
     } else if (!received.current) pose("wink", 400);
     else pose("normal");
 
@@ -66,6 +68,7 @@ export default function CharacterStage({
     );
     pose("wink", 400);
   }
+  const highlight = mood === "wink" && !line && !!f?.highlight;
   const reason =
     f?.affinity_reasons.find((r) => r.code === "practice") ??
     f?.affinity_reasons.find((r) => r.code === "emotion") ??
@@ -101,6 +104,7 @@ export default function CharacterStage({
       <button
         className="portrait"
         data-mood={mood}
+        data-highlight={highlight}
         aria-label={"和 " + c.name + " 互动"}
         onClick={tap}
       >
@@ -108,13 +112,16 @@ export default function CharacterStage({
         {mood === "wink" &&
           f?.mood === "wink" &&
           !line &&
-          Array.from({ length: 5 }, (_, i) => (
+          Array.from({ length: highlight ? 8 : 5 }, (_, i) => (
             <Heart
               className="float"
               key={i}
-              style={{ left: 8 + i * 19 + "%", animationDelay: i * 0.11 + "s" }}
+              style={{
+                left: (i % 2 ? 80 : 6) + (i % 3) * 4 + "%",
+                animationDelay: i * 0.11 + "s",
+              }}
               fill="currentColor"
-              size={12 + i * 2}
+              size={12 + (i % 5) * 2}
             />
           ))}
         {mood === "impressed" && <Sparkles className="spark" />}
@@ -122,7 +129,7 @@ export default function CharacterStage({
       {capped && <small className="cap">今天的好感度已满，练习反馈照常</small>}
       {celebrate && (
         <div className="levelup">
-          Lv.{lv} · {stages[lv - 1]}
+          {playerName}，升到{stages[lv - 1]}了 · Lv.{lv}
           <small>下次见面会有新的问候</small>
           {!!turn?.appliedAffinity && (
             <b>

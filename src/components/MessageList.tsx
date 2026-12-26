@@ -6,6 +6,22 @@ import type { Character, Player, Turn } from "@/lib/types";
 import CorrectionCard from "./CorrectionCard";
 import { Speak } from "./speech";
 
+function Translation({ text }: { text: string }) {
+  const [shown, show] = useState(false);
+  return (
+    <>
+      <button
+        className="translation"
+        aria-expanded={shown}
+        onClick={() => show(!shown)}
+      >
+        中文提示
+      </button>
+      {shown && <small>{text}</small>}
+    </>
+  );
+}
+
 export default function MessageList({
   c,
   player,
@@ -50,7 +66,7 @@ export default function MessageList({
         )}
         <div className="bubble">
           {en}
-          <small>{zh}</small>
+          <Translation text={zh} />
         </div>
         <Speak text={en} />
       </div>

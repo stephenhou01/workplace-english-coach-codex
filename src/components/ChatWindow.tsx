@@ -146,12 +146,20 @@ export default function ChatWindow({
           </div>
           <h1>
             {busy || hidden ? "对方正在输入…" : focus ? c.scenarioName : c.name}
-            <small>{focus ? "专注模式" : c.identity} · AI 角色</small>
+            <small>
+              {focus
+                ? "专注模式"
+                : compact
+                  ? c.tags[0]
+                  : `${c.tags[0]} · ${c.scenarioName}`}{" "}
+              · AI 角色
+            </small>
           </h1>
           {menu}
         </header>
         {!focus && !compact && !safe && (
           <CharacterStage
+            playerName={player.playerName}
             capped={capped}
             celebrate={celebrate}
             c={c}
